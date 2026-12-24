@@ -29,7 +29,7 @@ Config Config::default_config()
 namespace detail
 {
 
-std::string human_readable_size(uintmax_t size)
+std::string human_readable_size(uintmax_t size, bool show_float)
 {
     const char *units[] = { "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
     int unit_index = 0;
@@ -42,7 +42,16 @@ std::string human_readable_size(uintmax_t size)
     }
 
     ostringstream oss;
-    oss << size_d << " " << units[unit_index];
+    if (show_float)
+    {
+        // Show floating point: e.g., "1.91797 KiB"
+        oss << size_d << " " << units[unit_index];
+    }
+    else
+    {
+        // Show integer: e.g., "180 KiB" (round up, always at least 1)
+        oss << static_cast<int>(size_d + 0.5f) << " " << units[unit_index];
+    }
     return oss.str();
 }
 

@@ -21,6 +21,13 @@ Config ConfigParser::parse(int argc, char *argv[])
         string_view arg = argv[i];
 
         // Long options
+        if (arg == "--float")
+        {
+            config.show_float_size = true;
+            ++i;
+            continue;
+        }
+
         if (arg == "--long-date")
         {
             config.show_long_date = true;
@@ -200,6 +207,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "  -t          sort by modification time\n";
     cout << "  -x          sort by extension\n";
     cout << "  --long-date show full ISO8601 dates\n";
+    cout << "  --float     show floating point sizes\n";
     cout << "  --no-group  don't show group\n";
     cout << "  --no-color  disable color output\n";
     cout << "  -h, --help  show this help\n";

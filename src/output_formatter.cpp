@@ -80,7 +80,7 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
         total += file.size;
     }
 
-    println("total {}", detail::human_readable_size(total));
+    println("total {}", detail::human_readable_size(total, config.show_float_size));
 
     for (const auto &file : files)
     {
@@ -123,9 +123,10 @@ void OutputFormatter::print_file(const FileAttributes &file, const Config &confi
         // Size column - human readable with fixed width for alignment
         if (config.show_human_readable)
         {
-            string hr_size = detail::human_readable_size(file.size);
+            string hr_size = detail::human_readable_size(file.size, config.show_float_size);
             int pad = 10 - static_cast<int>(hr_size.size());
-            if (pad < 0) pad = 0;
+            if (pad < 0)
+                pad = 0;
             for (int i = 0; i < pad; ++i)
                 print(" ");
             print("{} ", hr_size);
@@ -135,11 +136,11 @@ void OutputFormatter::print_file(const FileAttributes &file, const Config &confi
             print("{:>12} ", file.size);
         }
 
-        // Date column  
+        // Date column
         if (file.modify_time.has_value())
         {
             string date_str = detail::format_date(file.modify_time, config.show_long_date);
-            print(" {} ", date_str);  // trailing space before filename
+            print(" {} ", date_str); // trailing space before filename
         }
         else
         {

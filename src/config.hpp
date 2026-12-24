@@ -80,6 +80,7 @@ struct Config
     bool show_long_date = false;      // --long-date
     bool show_directory_only = false; // -d
     bool show_total_size = true;      // -s (default)
+    bool show_float_size = false;     // --float (default off, integer sizes)
 
     // Sorting options
     enum class SortOrder
@@ -106,10 +107,10 @@ struct Config
     bool show_details() const noexcept { return show_long_format; }
 };
 
-// Helper functions declared in config.cpp
+// Helper functions
 namespace detail
 {
-std::string human_readable_size(uintmax_t size);
+std::string human_readable_size(uintmax_t size, bool show_float);
 std::string format_date(const std::optional<std::time_t> &opt_time, bool long_date);
 FileType classify_file(const std::filesystem::file_status &status);
 PermissionFlags get_permissions(const std::filesystem::perms &p);
