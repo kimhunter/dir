@@ -227,3 +227,42 @@ TEST(parser_lone_h_is_help_otherwise_human_readable)
     CHECK(!d_after.show_help);
     CHECK(!d_before.show_help);
 }
+
+// "--" ends option parsing: what follows is a path even if it looks like an option
+TEST(parser_double_dash_makes_the_rest_paths)
+{
+    Config c = Args{ "--", "-a", "--help", "-h", "-S", "--json" }.parse();
+    CHECK_EQ(c.paths.size(), size_t{ 5 });
+    if (c.paths.size() != 5)
+        return;
+    CHECK_EQ(c.paths.at(0), "-a");
+    CHECK_EQ(c.paths.at(1), "--help");
+    CHECK_EQ(c.paths.at(2), "-h");
+    CHECK_EQ(c.paths.at(3), "-S");
+    CHECK_EQ(c.paths.at(4), "--json");
+    CHECK(!c.show_help);
+    CHECK(!c.output_json);
+    CHECK_EQ(c.sort_order, Config::SortOrder::Name);
+}
+
+TEST(parser_double_dash_keeps_earlier_options_and_only_the_first_counts)
+{
+    Config c = Args{ "-S", "/tmp", "--", "--", "-x" }.parse();
+    CHECK_EQ(c.sort_order, Config::SortOrder::Size); // before "--": still an option
+    CHECK_EQ(c.paths.size(), size_t{ 3 });
+    if (c.paths.size() != 3)
+        return;
+    CHECK_EQ(c.paths.at(0), "/tmp");
+    CHECK_EQ(c.paths.at(1), "--"); // a second "--" is just a path
+    CHECK_EQ(c.paths.at(2), "-x");
+}
+
+TEST(parser_double_dash_alone_adds_no_path) { CHECK(!Args{ "--" }.parse().has_paths()); }
+
+TEST(parser_lone_h_before_double_dash_still_asks_for_help)
+{
+    Config help = Args{ "-h", "--" }.parse();
+    Config path = Args{ "--", "-h" }.parse();
+    CHECK(help.show_help);
+    CHECK(!path.show_help);
+}

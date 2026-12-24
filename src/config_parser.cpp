@@ -18,10 +18,26 @@ Config ConfigParser::parse(span<const string_view> args)
 
     bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just human-readable sizes
 
+    bool options_done = false; // after "--" everything is a path, even if it looks like an option
+
     size_t i = 0;
     while (i < args.size())
     {
         string_view arg = args[i];
+
+        if (options_done)
+        {
+            config.paths.emplace_back(arg);
+            ++i;
+            continue;
+        }
+
+        if (arg == "--")
+        {
+            options_done = true;
+            ++i;
+            continue;
+        }
 
         if (arg == "-h")
         {
@@ -281,6 +297,7 @@ void ConfigParser::print_usage(const char *program_name) NO_COVERAGE
     cout << "  --no-group  don't show group\n";
     cout << "  --no-color  disable color output\n";
     cout << "  -h, --help  show this help\n";
+    cout << "  --          end of options: everything after it is a path (e.g. dir -- -a)\n";
 }
 
 } // namespace dir
