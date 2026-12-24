@@ -8,6 +8,7 @@
 - All files including hidden (`-a` default)
 - Human-readable file sizes (`-h` default)
 - Color support for file types
+- `--date=[c|m|a]` selects created/modified/accessed time for the date column and time sorting
 - ISO8601 date format option (`--long-date`)
 - Inode display (`-i` default)
 - Group/owner information (`-g` default)

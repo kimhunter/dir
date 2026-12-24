@@ -30,6 +30,11 @@ static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &pa
         attr.uid = st.st_uid;
         attr.gid = st.st_gid;
         attr.inode = static_cast<uintmax_t>(st.st_ino);
+#ifdef __APPLE__
+        attr.create_time = st.st_birthtime;
+#else
+        attr.create_time = st.st_ctime; // no birth time portably available: use inode change time
+#endif
         attr.access_time = st.st_atime;
         attr.modify_time = st.st_mtime;
         attr.change_time = st.st_ctime;
@@ -174,10 +179,14 @@ void FileScanner::sort_files(FileList &files, const Config &config) const
             case Config::SortOrder::Size:
                 return a.size < b.size;
             case Config::SortOrder::Time:
-                if (a.modify_time && b.modify_time)
+            {
+                auto ta = a.date(config.date_field);
+                auto tb = b.date(config.date_field);
+                if (ta && tb)
                 {
-                    return a.modify_time.value() < b.modify_time.value();
+                    return *ta < *tb;
                 }
+            }
                 return a.name.compare(b.name) < 0;
             case Config::SortOrder::Type:
                 return static_cast<int>(a.type) < static_cast<int>(b.type);

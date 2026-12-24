@@ -74,3 +74,17 @@ TEST(parser_collects_paths_in_order)
     CHECK_EQ(c.paths.at(1), "/usr");
     CHECK(!c.use_colors);
 }
+
+TEST(parser_date_option)
+{
+    CHECK_EQ(Args{}.parse().date_field, DateField::Modified);
+    CHECK_EQ(Args{ "--date=m" }.parse().date_field, DateField::Modified);
+    CHECK_EQ(Args{ "--date=c" }.parse().date_field, DateField::Created);
+    CHECK_EQ(Args{ "--date=a" }.parse().date_field, DateField::Accessed);
+    CHECK_EQ(Args{ "--date=created" }.parse().date_field, DateField::Created);
+}
+
+TEST(parser_date_option_invalid_keeps_previous)
+{
+    CHECK_EQ((Args{ "--date=a", "--date=zzz" }.parse().date_field), DateField::Accessed);
+}

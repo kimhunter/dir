@@ -188,3 +188,51 @@ TEST(scanner_missing_path_is_skipped)
     FileScanner scanner;
     CHECK(scanner.scan_paths(c).empty());
 }
+
+TEST(scanner_fills_all_timestamps)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    const auto *a = find(files, "a.txt");
+    CHECK(a != nullptr);
+    if (!a)
+        return;
+
+    CHECK(a->create_time.has_value());
+    CHECK(a->access_time.has_value());
+    CHECK(a->modify_time.has_value());
+    CHECK(a->date(DateField::Created) == a->create_time);
+    CHECK(a->date(DateField::Accessed) == a->access_time);
+    CHECK(a->date(DateField::Modified) == a->modify_time);
+}
+
+// --date also selects the key for time sorting
+TEST(scanner_time_sort_uses_selected_date)
+{
+    FileScanner scanner;
+    auto make = [](std::string name, std::time_t mod, std::time_t acc)
+    {
+        FileAttributes f;
+        f.name = std::move(name);
+        f.modify_time = mod;
+        f.access_time = acc;
+        f.create_time = mod;
+        return f;
+    };
+    // "x" is oldest by mtime but newest by atime; "y" the reverse
+    FileScanner::FileList files = { make("x", 100, 900), make("y", 500, 200) };
+
+    Config c = Config::default_config();
+    c.sort_order = Config::SortOrder::Time;
+
+    c.date_field = DateField::Modified;
+    scanner.sort_files(files, c);
+    CHECK_EQ(files.front().name, "x");
+
+    c.date_field = DateField::Accessed;
+    scanner.sort_files(files, c);
+    CHECK_EQ(files.front().name, "y");
+}

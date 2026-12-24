@@ -49,6 +49,29 @@ Config ConfigParser::parse(int argc, char *argv[])
             continue;
         }
 
+        if (arg.starts_with("--date="))
+        {
+            string_view value = arg.substr(7);
+            if (value == "m" || value == "modified")
+            {
+                config.date_field = DateField::Modified;
+            }
+            else if (value == "c" || value == "created")
+            {
+                config.date_field = DateField::Created;
+            }
+            else if (value == "a" || value == "accessed")
+            {
+                config.date_field = DateField::Accessed;
+            }
+            else
+            {
+                cerr << "dir: invalid --date value '" << value << "' (expected c, m or a)\n";
+            }
+            ++i;
+            continue;
+        }
+
         if (arg == "--sort=name")
         {
             config.sort_order = Config::SortOrder::Name;
@@ -206,6 +229,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "  -S          sort by size\n";
     cout << "  -t          sort by modification time\n";
     cout << "  -x          sort by extension\n";
+    cout << "  --date=WHEN which time to show and sort by: c (created), m (modified, default), a (accessed)\n";
     cout << "  --long-date show full ISO8601 dates\n";
     cout << "  --float     show floating point sizes\n";
     cout << "  --no-group  don't show group\n";

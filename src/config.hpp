@@ -23,6 +23,14 @@ enum class FileType : uint8_t
     Unknown
 };
 
+// Which timestamp is shown in the date column and used by time sorting
+enum class DateField : uint8_t
+{
+    Modified, // m (default)
+    Created,  // c (birth time where the OS provides it, otherwise inode change time)
+    Accessed  // a
+};
+
 // File permission flags
 struct PermissionFlags
 {
@@ -57,11 +65,27 @@ struct FileAttributes
     std::uintmax_t inode = 0;
     int uid = -1;
     int gid = -1;
+    std::optional<std::time_t> create_time;
     std::optional<std::time_t> access_time;
     std::optional<std::time_t> modify_time;
     std::optional<std::time_t> change_time;
     std::optional<std::string> owner_name;
     std::optional<std::string> group_name;
+
+    // The timestamp selected by --date
+    std::optional<std::time_t> date(DateField field) const noexcept
+    {
+        switch (field)
+        {
+            case DateField::Created:
+                return create_time;
+            case DateField::Accessed:
+                return access_time;
+            case DateField::Modified:
+            default:
+                return modify_time;
+        }
+    }
 
     bool is_directory() const noexcept { return type == FileType::Directory; }
     bool is_symlink() const noexcept { return type == FileType::Symlink; }
@@ -72,16 +96,17 @@ struct FileAttributes
 struct Config
 {
     // Display options
-    bool show_long_format = true;     // -l (default)
-    bool show_all = true;             // -a (default)
-    bool show_classified = true;      // -G (default)
-    bool show_group = true;           // -g (default)
-    bool show_human_readable = true;  // -h (default)
-    bool show_inode = true;           // -i (default)
-    bool show_long_date = false;      // --long-date
-    bool show_directory_only = false; // -d
-    bool show_total_size = true;      // -s (default)
-    bool show_float_size = false;     // --float (default off, integer sizes)
+    bool show_long_format = true;               // -l (default)
+    bool show_all = true;                       // -a (default)
+    bool show_classified = true;                // -G (default)
+    bool show_group = true;                     // -g (default)
+    bool show_human_readable = true;            // -h (default)
+    bool show_inode = true;                     // -i (default)
+    bool show_long_date = false;                // --long-date
+    bool show_directory_only = false;           // -d
+    bool show_total_size = true;                // -s (default)
+    bool show_float_size = false;               // --float (default off, integer sizes)
+    DateField date_field = DateField::Modified; // --date=[c|m|a]
 
     // Sorting options
     enum class SortOrder

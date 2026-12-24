@@ -131,7 +131,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
         f.size = config.show_human_readable ? detail::human_readable_size(file.size, config.show_float_size)
                                             : to_string(file.size);
 
-        f.date = file.modify_time.has_value() ? detail::format_date(file.modify_time, config.show_long_date) : "???";
+        f.date = detail::format_date(file.date(config.date_field), config.show_long_date);
     }
     else
     {

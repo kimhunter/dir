@@ -147,3 +147,45 @@ TEST(formatter_total_sums_sizes)
                             plain_config());
     CHECK_EQ(lines.at(0), "total 2 KiB");
 }
+
+static std::time_t time_at(int year)
+{
+    std::tm tm{};
+    tm.tm_year = year - 1900;
+    tm.tm_mon = 0;
+    tm.tm_mday = 2;
+    tm.tm_hour = 3;
+    tm.tm_min = 4;
+    tm.tm_sec = 5;
+    tm.tm_isdst = -1;
+    return std::mktime(&tm);
+}
+
+TEST(formatter_date_column_follows_date_field)
+{
+    FileAttributes f = make_file("a", 10, 5, 1, "kim", "staff");
+    f.create_time = time_at(2018);
+    f.modify_time = time_at(2019);
+    f.access_time = time_at(2021);
+
+    Config c = plain_config();
+
+    c.date_field = DateField::Created;
+    CHECK(run_format({ f }, c).at(1).find("2018-01-02 03:04:05") != std::string::npos);
+
+    c.date_field = DateField::Modified;
+    CHECK(run_format({ f }, c).at(1).find("2019-01-02 03:04:05") != std::string::npos);
+
+    c.date_field = DateField::Accessed;
+    CHECK(run_format({ f }, c).at(1).find("2021-01-02 03:04:05") != std::string::npos);
+}
+
+TEST(formatter_missing_selected_date_shows_question_marks)
+{
+    FileAttributes f = make_file("a", 10, 5, 1, "kim", "staff");
+    f.access_time.reset();
+
+    Config c = plain_config();
+    c.date_field = DateField::Accessed;
+    CHECK(run_format({ f }, c).at(1).find(" ??? a") != std::string::npos);
+}
