@@ -279,6 +279,49 @@ TEST(scanner_directory_only_without_paths_in_root)
     CHECK_EQ(*files.at(0).dir, fs::path("/"));
 }
 
+TEST(scanner_filter_files_keeps_everything_by_default)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+
+    Config c = Config::default_config();
+    auto filtered = scanner.filter_files(files, c);
+    CHECK_EQ(names(filtered), names(files));
+}
+
+// -d keeps only directories (including . and ..)
+TEST(scanner_filter_files_directory_only_drops_non_directories)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    auto filtered = scanner.filter_files(files, c);
+
+    CHECK(!filtered.empty());
+    for (const auto &f : filtered)
+        CHECK(f.is_directory());
+    CHECK(find(filtered, "sub") != nullptr);
+    CHECK(find(filtered, "a.txt") == nullptr);
+    CHECK(find(filtered, "b.txt") == nullptr);
+    CHECK(find(filtered, ".hidden") == nullptr);
+}
+
+TEST(scanner_filter_files_empty_input)
+{
+    FileScanner scanner;
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    CHECK(scanner.filter_files({}, c).empty());
+}
+
 TEST(scanner_missing_path_is_skipped)
 {
     test::TempDir dir;

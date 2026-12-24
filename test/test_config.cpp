@@ -8,6 +8,32 @@ using P = fs::perms;
 
 static std::string mode(FileType type, P p) { return detail::permission_string(type, detail::get_permissions(p)); }
 
+// Usable at compile time, and every flag is clear
+static_assert(!PermissionFlags::none().user_read);
+
+TEST(permission_flags_none_has_every_flag_clear)
+{
+    const auto p = PermissionFlags::none();
+    CHECK(!p.user_read);
+    CHECK(!p.user_write);
+    CHECK(!p.user_exec);
+    CHECK(!p.group_read);
+    CHECK(!p.group_write);
+    CHECK(!p.group_exec);
+    CHECK(!p.other_read);
+    CHECK(!p.other_write);
+    CHECK(!p.other_exec);
+    CHECK(!p.setuid);
+    CHECK(!p.setgid);
+    CHECK(!p.sticky);
+}
+
+// none() renders as no permissions at all
+TEST(permission_flags_none_renders_as_dashes)
+{
+    CHECK_EQ(detail::permission_string(FileType::Regular, PermissionFlags::none()), "----------");
+}
+
 TEST(human_readable_size_units)
 {
     CHECK_EQ(detail::human_readable_size(0, false), "0 B");
