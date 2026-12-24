@@ -1,6 +1,25 @@
 // Test runner. Usage: test_runner [substring-filter]
+#include "terminal.hpp"
 #include "test.hpp"
 #include <exception>
+
+namespace
+{
+// Colors only when stderr (where results go) is a terminal.
+const bool use_color = dir::is_tty(STDERR_FILENO);
+
+// "[ label ]" with only the label colored.
+std::string tag(std::string_view color, std::string_view label)
+{
+    if (!use_color)
+        return std::format("[ {} ]", label);
+    return std::format("[ {}{}{} ]", color, label, dir::ansi::reset);
+}
+
+const std::string run_tag = "[ RUN  ]";
+const std::string ok_tag = tag(dir::ansi::green, " OK ");
+const std::string fail_tag = tag(dir::ansi::red, "FAIL");
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -16,7 +35,7 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        std::cerr << "[ RUN  ] " << t.name << "\n";
+        std::cerr << run_tag << " " << t.name << "\n";
         test::current_failures() = 0;
         try
         {
@@ -34,11 +53,11 @@ int main(int argc, char *argv[])
         ++ran;
         if (test::current_failures() == 0)
         {
-            std::cerr << "[  OK  ] " << t.name << "\n";
+            std::cerr << ok_tag << " " << t.name << "\n";
         }
         else
         {
-            std::cerr << "[ FAIL ] " << t.name << "\n";
+            std::cerr << fail_tag << " " << t.name << "\n";
             failed.push_back(t.name);
         }
     }

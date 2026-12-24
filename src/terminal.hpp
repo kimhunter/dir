@@ -12,6 +12,9 @@
 namespace dir
 {
 
+// True when fd refers to an interactive terminal (not a pipe or file).
+inline bool is_tty(int fd) noexcept { return ::isatty(fd) == 1; }
+
 struct Guard
 {
     const int fd;

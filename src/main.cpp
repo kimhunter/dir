@@ -1,6 +1,7 @@
 #include "config_parser.hpp"
 #include "file_scanner.hpp"
 #include "output_formatter.hpp"
+#include "terminal.hpp"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -11,6 +12,10 @@ int main(int argc, char *argv[])
 {
     // Parse command line arguments
     dir::Config config = dir::ConfigParser::parse(argc, argv);
+
+    // Only emit color codes when writing to a terminal (e.g. not when piped)
+    if (!dir::is_tty(STDOUT_FILENO))
+        config.use_colors = false;
 
     // Handle help
     if (config.paths.empty() && !config.show_directory_only)
