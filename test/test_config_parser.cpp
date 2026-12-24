@@ -3,22 +3,14 @@
 
 using namespace dir;
 
-// Builds a argc/argv pair; argv[0] is the program name.
+// Holds the arguments (without the program name) and parses them.
 struct Args
 {
-    std::vector<std::string> storage;
-    std::vector<char *> ptrs;
+    std::vector<std::string_view> args;
 
-    Args(std::initializer_list<std::string> args) : storage{ "dir" }
-    {
-        storage.insert(storage.end(), args.begin(), args.end());
-        for (auto &s : storage)
-        {
-            ptrs.push_back(s.data());
-        }
-    }
+    Args(std::initializer_list<std::string_view> list) : args(list) {}
 
-    Config parse() { return ConfigParser::parse(static_cast<int>(ptrs.size()), ptrs.data()); }
+    Config parse() { return ConfigParser::parse(args); }
 };
 
 TEST(parser_no_args_gives_defaults)

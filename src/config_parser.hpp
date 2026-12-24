@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <format>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -14,7 +15,8 @@ namespace dir
 class ConfigParser
 {
   public:
-    static Config parse(int argc, char *argv[]);
+    // args excludes the program name (i.e. argv[1..])
+    static Config parse(std::span<const std::string_view> args);
     static void print_usage(const char *program_name);
 };
 

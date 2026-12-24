@@ -5,13 +5,16 @@
 #include <algorithm>
 #include <iostream>
 #include <memory>
+#include <string_view>
+#include <vector>
 
 using namespace std;
 
 int main(int argc, char *argv[])
 {
     // Parse command line arguments
-    dir::Config config = dir::ConfigParser::parse(argc, argv);
+    const vector<string_view> args(argv + 1, argv + argc);
+    dir::Config config = dir::ConfigParser::parse(args);
 
     // Only emit color codes when writing to a terminal (e.g. not when piped)
     if (!dir::is_tty(STDOUT_FILENO))

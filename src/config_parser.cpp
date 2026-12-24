@@ -3,6 +3,7 @@
 #include <format>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -11,14 +12,14 @@ using namespace std;
 namespace dir
 {
 
-Config ConfigParser::parse(int argc, char *argv[])
+Config ConfigParser::parse(span<const string_view> args)
 {
     Config config = Config::default_config();
 
-    int i = 1;
-    while (i < argc)
+    size_t i = 0;
+    while (i < args.size())
     {
-        string_view arg = argv[i];
+        string_view arg = args[i];
 
         // Long options
         if (arg == "--float")
