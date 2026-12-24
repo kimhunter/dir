@@ -1,5 +1,6 @@
 #include "output_formatter.hpp"
 #include <algorithm>
+#include <format>
 #include <iostream>
 #include <print>
 #include <string>
@@ -141,112 +142,49 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
     }
 }
 
-void OutputFormatter::print_file(const FileAttributes &file, const Config &config, const ColWidths &w)
+RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config &config)
 {
-    // Inode column - right-aligned to dynamic width
+    RowFields f;
+
     if (config.show_inode)
     {
-        string inode_str = to_string(file.inode);
-        int pad = static_cast<int>(w.inode) - static_cast<int>(inode_str.size());
-        for (int i = 0; i < pad && pad >= 0; ++i)
-            print(" ");
-        print("{} ", inode_str);
+        f.inode = to_string(file.inode);
     }
 
-    // Long format
     if (config.show_long_format)
     {
-        print("{}", detail::permission_string(file.permissions));
+        f.perms = detail::permission_string(file.permissions);
+        f.nlinks = to_string(file.nlinks);
 
-        // Nlinks column - right-aligned to dynamic width
-        string nlinks_str = to_string(file.nlinks);
-        int pad = static_cast<int>(w.nlinks) - static_cast<int>(nlinks_str.size());
-        for (int i = 0; i < pad && pad >= 0; ++i)
-            print(" ");
-        print("{} ", nlinks_str);
+        f.owner = (config.show_group && file.owner_name.has_value()) ? *file.owner_name : to_string(file.uid);
+        f.group = (config.show_group && file.group_name.has_value()) ? *file.group_name : to_string(file.gid);
 
-        // Owner column - left-aligned to dynamic width, padded right with space
-        string owner_str;
-        if (config.show_group && file.owner_name.has_value())
-        {
-            owner_str = *file.owner_name;
-        }
-        else
-        {
-            owner_str = to_string(file.uid);
-        }
-        print("{} ", owner_str);
+        f.size = config.show_human_readable ? detail::human_readable_size(file.size, config.show_float_size)
+                                            : to_string(file.size);
 
-        // Group column - left-aligned to dynamic width, padded right with space
-        string group_str;
-        if (config.show_group && file.group_name.has_value())
-        {
-            group_str = *file.group_name;
-        }
-        else
-        {
-            group_str = to_string(file.gid);
-        }
-        print("{} ", group_str);
-
-        // Size column - right-aligned to dynamic width
-        if (config.show_human_readable)
-        {
-            string size_str = detail::human_readable_size(file.size, config.show_float_size);
-            int pad = static_cast<int>(w.size) - static_cast<int>(size_str.size());
-            for (int i = 0; i < pad && pad >= 0; ++i)
-                print(" ");
-            print("{} ", size_str);
-        }
-        else
-        {
-            string size_str = to_string(file.size);
-            int pad = static_cast<int>(w.size) - static_cast<int>(size_str.size());
-            for (int i = 0; i < pad && pad >= 0; ++i)
-                print(" ");
-            print("{} ", size_str);
-        }
-
-        // Date column
-        if (file.modify_time.has_value())
-        {
-            string date_str = detail::format_date(file.modify_time, config.show_long_date);
-            print("{}", date_str);
-        }
-        else
-        {
-            print("???");
-        }
+        f.date = file.modify_time.has_value() ? detail::format_date(file.modify_time, config.show_long_date) : "???";
     }
     else
     {
-        // Non-long format: just size column
-        string size_str = to_string(file.size);
-        int pad = static_cast<int>(w.size) - static_cast<int>(size_str.size());
-        for (int i = 0; i < pad && pad >= 0; ++i)
-            print(" ");
-        print("{} ", size_str);
+        f.size = to_string(file.size);
     }
 
-    // Build colored name with suffix
-    string colored_name;
-    bool already_ends_slash = file.name.ends_with('/');
+    // Colored name with suffix
     if (config.use_colors)
     {
-        auto color = ColorManager::instance().get_color(file);
-        colored_name += color;
-        colored_name += file.name;
-        colored_name += ansi::reset;
+        f.name += ColorManager::instance().get_color(file);
+        f.name += file.name;
+        f.name += ansi::reset;
     }
     else
     {
-        colored_name = file.name;
+        f.name = file.name;
     }
 
     // Only add / suffix if name doesn't already end with /
-    if (file.is_directory() && !already_ends_slash)
+    if (file.is_directory() && !file.name.ends_with('/'))
     {
-        colored_name += '/';
+        f.name += '/';
     }
 
     if (file.is_symlink())
@@ -255,12 +193,39 @@ void OutputFormatter::print_file(const FileAttributes &file, const Config &confi
         auto target = std::filesystem::read_symlink(file.name, ec);
         if (!ec)
         {
-            colored_name += " -> " + target.string();
+            f.name += " -> " + target.string();
         }
     }
 
-    // Print with space before filename for consistent alignment
-    println(" {}", colored_name);
+    return f;
+}
+
+string OutputFormatter::render_line(const RowFields &f, const Config &config, const ColWidths &w)
+{
+    string line;
+
+    if (config.show_inode)
+    {
+        line += std::format("{:>{}} ", f.inode, w.inode);
+    }
+
+    if (config.show_long_format)
+    {
+        line += std::format("{}{:>{}} {:<{}} {:<{}} {:>{}} {} ", f.perms, f.nlinks, w.nlinks, f.owner, w.owner, f.group,
+                            w.group, f.size, w.size, f.date);
+    }
+    else
+    {
+        line += std::format("{:>{}} ", f.size, w.size);
+    }
+
+    line += f.name;
+    return line;
+}
+
+void OutputFormatter::print_file(const FileAttributes &file, const Config &config, const ColWidths &w)
+{
+    println("{}", render_line(build_fields(file, config), config, w));
 }
 
 void OutputFormatter::print_directory(const string &dir_name, const Config &config)

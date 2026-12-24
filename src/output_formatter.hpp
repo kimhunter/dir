@@ -21,6 +21,19 @@ struct ColWidths
     unsigned int size = 3;
 };
 
+// One printable string per field of a listing row. Empty means "not shown".
+struct RowFields
+{
+    std::string inode;
+    std::string perms;
+    std::string nlinks;
+    std::string owner;
+    std::string group;
+    std::string size;
+    std::string date;
+    std::string name; // colored, with suffix / symlink target
+};
+
 // Color manager for file classification
 class ColorManager
 {
@@ -46,6 +59,8 @@ class OutputFormatter
     void print_error(const std::string &path, const std::string &error);
 
   private:
+    static RowFields build_fields(const FileAttributes &file, const Config &config);
+    static std::string render_line(const RowFields &f, const Config &config, const ColWidths &w);
     static ColWidths compute_widths(const std::vector<FileAttributes> &files, const Config &config);
 };
 
