@@ -21,18 +21,10 @@ int main(int argc, char *argv[])
     if (!dir::is_tty(STDOUT_FILENO))
         config.use_colors = false;
 
-    // Handle help
-    if (config.paths.empty() && !config.show_directory_only)
+    if (config.show_help)
     {
-        // Check if -h or --help was passed (not in default config)
-        for (int i = 1; i < argc; ++i)
-        {
-            if (string(argv[i]) == "-h" || string(argv[i]) == "--help")
-            {
-                dir::ConfigParser::print_usage(argv[0]);
-                return 0;
-            }
-        }
+        dir::ConfigParser::print_usage(argv[0]);
+        return 0;
     }
 
     // Create file scanner

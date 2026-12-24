@@ -116,6 +116,7 @@ struct Config
     bool show_total_size = true;                // -s (default)
     bool show_full_path = false;                // -F
     bool show_float_size = false;               // --float (default off, integer sizes)
+    bool show_help = false;                     // --help, or a lone -h (no paths, no -d)
     DateField date_field = DateField::Modified; // --date=[c|m|a]
 
     // Sorting options

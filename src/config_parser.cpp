@@ -16,12 +16,26 @@ Config ConfigParser::parse(span<const string_view> args)
 {
     Config config = Config::default_config();
 
+    bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just human-readable sizes
+
     size_t i = 0;
     while (i < args.size())
     {
         string_view arg = args[i];
 
+        if (arg == "-h")
+        {
+            lone_h = true; // still handled below as the -h flag
+        }
+
         // Long options
+        if (arg == "--help")
+        {
+            config.show_help = true;
+            ++i;
+            continue;
+        }
+
         if (arg == "--float")
         {
             config.show_float_size = true;
@@ -228,6 +242,11 @@ Config ConfigParser::parse(span<const string_view> args)
         // Positional argument (path)
         config.paths.push_back(string(arg));
         ++i;
+    }
+
+    if (lone_h && config.paths.empty() && !config.show_directory_only)
+    {
+        config.show_help = true;
     }
 
     return config;

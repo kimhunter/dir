@@ -193,3 +193,37 @@ TEST(parser_lone_dash_and_unknown_long_option_are_paths)
     CHECK_EQ(c.paths.at(0), "-");
     CHECK_EQ(c.paths.at(1), "--bogus");
 }
+
+TEST(parser_help_flag)
+{
+    CHECK(!Args{}.parse().show_help);
+    CHECK(Args{ "--help" }.parse().show_help);
+
+    // --help wins over paths and other options, and is not taken as a path
+    Config with_path = Args{ "--help", "/tmp" }.parse();
+    Config path_first = Args{ "/tmp", "--help" }.parse();
+    Config with_d = Args{ "-d", "--help" }.parse();
+    CHECK(with_path.show_help);
+    CHECK(path_first.show_help);
+    CHECK(with_d.show_help);
+    CHECK_EQ(path_first.paths.size(), size_t{ 1 });
+}
+
+// A lone -h asks for help; as a flag among others, or with paths, it is human-readable sizes
+TEST(parser_lone_h_is_help_otherwise_human_readable)
+{
+    Config lone = Args{ "-h" }.parse();
+    CHECK(lone.show_help);
+    CHECK(lone.show_human_readable);
+
+    Config combined = Args{ "-lah" }.parse();
+    Config path_after = Args{ "-h", "/tmp" }.parse();
+    Config path_before = Args{ "/tmp", "-h" }.parse();
+    Config d_after = Args{ "-h", "-d" }.parse();
+    Config d_before = Args{ "-d", "-h" }.parse();
+    CHECK(!combined.show_help);
+    CHECK(!path_after.show_help);
+    CHECK(!path_before.show_help);
+    CHECK(!d_after.show_help);
+    CHECK(!d_before.show_help);
+}
