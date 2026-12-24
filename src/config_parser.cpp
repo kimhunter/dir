@@ -233,7 +233,8 @@ Config ConfigParser::parse(span<const string_view> args)
     return config;
 }
 
-void ConfigParser::print_usage(const char *program_name)
+// Excluded from llvm-cov: pure help text, nothing to assert on
+void ConfigParser::print_usage(const char *program_name) NO_COVERAGE
 {
     cout << "Usage: " << program_name << " [OPTION]... [FILE]...\n";
     cout << "List directory contents in long format (ls -lah) by default.\n\n";

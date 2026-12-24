@@ -8,6 +8,9 @@
 #include <string_view>
 #include <vector>
 
+// Leaves a function out of llvm-cov instrumentation (llvm-cov has no LCOV_EXCL-style comments)
+#define NO_COVERAGE __attribute__((no_profile_instrument_function))
+
 namespace dir
 {
 

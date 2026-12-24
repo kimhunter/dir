@@ -10,7 +10,8 @@ CXXWARN := -Wall -Wextra -Werror \
            -Wswitch \
            -Winfinite-recursion \
            -Wrange-loop-analysis \
-           -Wdeprecated-declarations
+           -Wdeprecated-declarations \
+           -Wno-gcc-compat
 
 CXXFLAGS := -std=c++23 \
              -O3 \
