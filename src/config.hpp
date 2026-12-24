@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -58,6 +59,10 @@ struct PermissionFlags
 struct FileAttributes
 {
     std::string name;
+    // Absolute directory this entry lives in, shared by every entry from the same listing.
+    // For ".", ".." (and a root "/" given with -d) it is the entry's own path, not its parent.
+    // Joining dir and name is left to the formatter.
+    std::shared_ptr<const std::filesystem::path> dir;
     FileType type = FileType::Unknown;
     std::uintmax_t size = 0;
     PermissionFlags permissions;
@@ -105,6 +110,7 @@ struct Config
     bool show_long_date = false;                // --long-date
     bool show_directory_only = false;           // -d
     bool show_total_size = true;                // -s (default)
+    bool show_full_path = false;                // -F
     bool show_float_size = false;               // --float (default off, integer sizes)
     DateField date_field = DateField::Modified; // --date=[c|m|a]
 

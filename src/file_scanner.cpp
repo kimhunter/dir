@@ -64,11 +64,37 @@ static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &pa
     }
 }
 
+namespace
+{
+// Absolute, normalized path without a trailing slash (symlinks are not resolved)
+filesystem::path make_absolute(const filesystem::path &p)
+{
+    error_code ec;
+    auto abs = filesystem::absolute(p, ec).lexically_normal();
+    if (abs.empty())
+        return p;
+    if (!abs.has_filename() && abs != abs.root_path())
+        abs = abs.parent_path();
+    return abs;
+}
+
+// Set attr.dir for a single named path (a file, or the target of -d)
+void set_dir(FileAttributes &attr, const filesystem::path &p)
+{
+    auto full = make_absolute(p);
+    if (attr.name == "." || attr.name == ".." || !full.has_filename())
+        attr.dir = make_shared<const filesystem::path>(std::move(full));
+    else
+        attr.dir = make_shared<const filesystem::path>(full.parent_path());
+}
+} // namespace
+
 FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_path, bool show_all)
 {
     FileList files;
 
     auto dir = filesystem::directory_iterator{ dir_path, filesystem::directory_options::skip_permission_denied };
+    auto dir_abs = make_shared<const filesystem::path>(make_absolute(dir_path));
 
     for (const auto &entry : dir)
     {
@@ -80,6 +106,7 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
         FileAttributes attr;
         fill_from_stat(attr, entry.path());
         attr.name = entry.path().filename().string();
+        attr.dir = dir_abs;
 
         files.push_back(std::move(attr));
     }
@@ -90,6 +117,7 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
     {
         FileAttributes dot;
         dot.name = ".";
+        dot.dir = dir_abs;
         fill_from_stat(dot, dir_path);
         files.push_back(std::move(dot));
 
@@ -99,6 +127,8 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
             parent = "/";
         FileAttributes dotdot;
         dotdot.name = "..";
+        // New row-specific path: copy of the directory with its last component removed
+        dotdot.dir = make_shared<const filesystem::path>(dir_abs->parent_path());
         fill_from_stat(dotdot, parent);
         files.push_back(std::move(dotdot));
     }
@@ -122,6 +152,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
             attr.name = dir_path.filename().string();
             if (attr.name.empty())
                 attr.name = "/"; // root path: filename() returns ""
+            set_dir(attr, dir_path);
             fill_from_stat(attr, dir_path);
             all_files.push_back(std::move(attr));
         }
@@ -143,6 +174,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
                 attr.name = path.filename().string();
                 if (attr.name.empty())
                     attr.name = "/"; // root path: filename() returns ""
+                set_dir(attr, path);
                 fill_from_stat(attr, path);
                 all_files.push_back(std::move(attr));
             }
@@ -156,6 +188,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
                 // Single file
                 FileAttributes attr;
                 attr.name = path.filename().string();
+                set_dir(attr, path);
                 fill_from_stat(attr, path);
                 all_files.push_back(std::move(attr));
             }

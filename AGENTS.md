@@ -10,6 +10,7 @@
 - Color support for file types
 - `--date=[c|m|a]` selects created/modified/accessed time for the date column and time sorting
 - ISO8601 date format option (`--long-date`)
+- `-F` prints full (absolute) paths instead of names; `.` and `..` are resolved too. Entries share one `shared_ptr<const path>` directory (`FileAttributes::dir`); `..` gets its own copy with the last component removed
 - Inode display (`-i` default)
 - Group/owner information (`-g` default)
 

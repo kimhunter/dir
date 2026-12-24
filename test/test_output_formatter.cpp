@@ -189,3 +189,20 @@ TEST(formatter_missing_selected_date_shows_question_marks)
     c.date_field = DateField::Accessed;
     CHECK(run_format({ f }, c).at(1).find(" ??? a") != std::string::npos);
 }
+
+TEST(formatter_full_path_joins_dir_and_name)
+{
+    auto dirp = std::make_shared<const fs::path>("/tmp/x");
+    auto f = make_file("a.txt", 0, 1, 2, "kim", "staff", FileType::Regular);
+    f.dir = dirp;
+    auto dot = make_file(".", 0, 1, 2, "kim", "staff", FileType::Directory);
+    dot.dir = dirp;
+    auto dotdot = make_file("..", 0, 1, 2, "kim", "staff", FileType::Directory);
+    dotdot.dir = std::make_shared<const fs::path>("/tmp");
+    Config c = plain_config();
+    c.show_full_path = true;
+    auto lines = run_format({ f, dot, dotdot }, c);
+    CHECK(lines.at(1).ends_with(" /tmp/x/a.txt"));
+    CHECK(lines.at(2).ends_with(" /tmp/x/"));
+    CHECK(lines.at(3).ends_with(" /tmp/"));
+}

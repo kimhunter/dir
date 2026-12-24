@@ -236,3 +236,28 @@ TEST(scanner_time_sort_uses_selected_date)
     scanner.sort_files(files, c);
     CHECK_EQ(files.front().name, "y");
 }
+
+TEST(scanner_entries_share_dir_and_dotdot_gets_parent)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    const auto *a = find(files, "a.txt");
+    const auto *b = find(files, "b.txt");
+    const auto *dot = find(files, ".");
+    const auto *dotdot = find(files, "..");
+    CHECK(a && b && dot && dotdot);
+
+    CHECK(a->dir == b->dir);   // one shared allocation per listing
+    CHECK(dot->dir == a->dir); // "." reuses it
+    CHECK(dotdot->dir != a->dir);
+
+    auto base = std::filesystem::absolute(dir.path()).lexically_normal();
+    if (!base.has_filename())
+        base = base.parent_path();
+    CHECK_EQ(a->dir->string(), base.string());
+    CHECK_EQ(dot->dir->string(), base.string());
+    CHECK_EQ(dotdot->dir->string(), base.parent_path().string());
+}

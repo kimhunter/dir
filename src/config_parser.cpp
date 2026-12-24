@@ -183,7 +183,7 @@ Config ConfigParser::parse(span<const string_view> args)
                         // Append / for directories (shown by default)
                         break;
                     case 'F':
-                        // Same as -p
+                        config.show_full_path = true;
                         break;
                     case 'L':
                         // Follow symlinks (not supported)
@@ -225,6 +225,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "  -i          show inode numbers (default)\n";
     cout << "  -d          show directory itself, not contents\n";
     cout << "  -s          show total size (default)\n";
+    cout << "  -F          print full paths instead of names\n";
     cout << "  -r, --reverse   reverse sort order\n";
     cout << "  -n          show numeric owner/group IDs\n";
     cout << "  -S          sort by size\n";

@@ -80,3 +80,9 @@ TEST(parser_date_option_invalid_keeps_previous)
 {
     CHECK_EQ((Args{ "--date=a", "--date=zzz" }.parse().date_field), DateField::Accessed);
 }
+
+TEST(parser_F_enables_full_paths)
+{
+    CHECK(!Args{}.parse().show_full_path);
+    CHECK(Args{ { "-F" } }.parse().show_full_path);
+}
