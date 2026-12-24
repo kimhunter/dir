@@ -1,0 +1,115 @@
+#include "config.hpp"
+#include "test.hpp"
+#include <ctime>
+
+using namespace dir;
+namespace fs = std::filesystem;
+using P = fs::perms;
+
+static std::string mode(FileType type, P p) { return detail::permission_string(type, detail::get_permissions(p)); }
+
+TEST(human_readable_size_units)
+{
+    CHECK_EQ(detail::human_readable_size(0, false), "0 B");
+    CHECK_EQ(detail::human_readable_size(512, false), "512 B");
+    CHECK_EQ(detail::human_readable_size(1024, false), "1 KiB");
+    CHECK_EQ(detail::human_readable_size(1536, false), "2 KiB"); // rounds
+    CHECK_EQ(detail::human_readable_size(1024ULL * 1024, false), "1 MiB");
+    CHECK_EQ(detail::human_readable_size(1024ULL * 1024 * 1024, false), "1 GiB");
+}
+
+TEST(human_readable_size_float)
+{
+    CHECK_EQ(detail::human_readable_size(1536, true), "1.5 KiB");
+    CHECK_EQ(detail::human_readable_size(100, true), "100 B");
+}
+
+TEST(permission_string_regular_file)
+{
+    CHECK_EQ(mode(FileType::Regular, P::owner_all | P::group_read | P::group_exec | P::others_read | P::others_exec),
+             "-rwxr-xr-x");
+    CHECK_EQ(mode(FileType::Regular, P::owner_read | P::owner_write | P::group_read | P::others_read), "-rw-r--r--");
+    CHECK_EQ(mode(FileType::Regular, P::none), "----------");
+}
+
+// Regression: the others-write bit used to be dropped entirely.
+TEST(permission_string_other_write)
+{
+    CHECK_EQ(mode(FileType::Regular, P::all & ~P::others_write), "-rwxrwxr-x");
+    CHECK_EQ(mode(FileType::Regular, P::others_write), "--------w-");
+}
+
+TEST(permission_string_file_types)
+{
+    P p = P::owner_all;
+    CHECK_EQ(mode(FileType::Directory, p).front(), 'd');
+    CHECK_EQ(mode(FileType::Symlink, p).front(), 'l');
+    CHECK_EQ(mode(FileType::Socket, p).front(), 's');
+    CHECK_EQ(mode(FileType::FIFO, p).front(), 'p');
+    CHECK_EQ(mode(FileType::BlockDevice, p).front(), 'b');
+    CHECK_EQ(mode(FileType::CharDevice, p).front(), 'c');
+    CHECK_EQ(mode(FileType::Unknown, p).front(), '?');
+}
+
+TEST(permission_string_special_bits)
+{
+    P rwxr_xr_x = P::owner_all | P::group_read | P::group_exec | P::others_read | P::others_exec;
+
+    CHECK_EQ(mode(FileType::Regular, rwxr_xr_x | P::set_uid), "-rwsr-xr-x");
+    CHECK_EQ(mode(FileType::Regular, rwxr_xr_x | P::set_gid), "-rwxr-sr-x");
+    CHECK_EQ(mode(FileType::Directory, P::all | P::sticky_bit), "drwxrwxrwt");
+
+    // Special bit without the execute bit shows uppercase
+    CHECK_EQ(mode(FileType::Regular, P::owner_read | P::set_uid), "-r-S------");
+    CHECK_EQ(mode(FileType::Directory, (P::all & ~P::others_exec) | P::sticky_bit), "drwxrwxrwT");
+}
+
+TEST(file_type_char_values)
+{
+    CHECK_EQ(detail::file_type_char(FileType::Regular), "-");
+    CHECK_EQ(detail::file_type_char(FileType::Directory), "d");
+    CHECK_EQ(detail::file_type_char(FileType::Unknown), "?");
+}
+
+TEST(format_date_missing_and_long)
+{
+    CHECK_EQ(detail::format_date(std::nullopt, false), "???");
+
+    std::tm tm{};
+    tm.tm_year = 2020 - 1900;
+    tm.tm_mon = 0;
+    tm.tm_mday = 2;
+    tm.tm_hour = 3;
+    tm.tm_min = 4;
+    tm.tm_sec = 5;
+    tm.tm_isdst = -1;
+    std::time_t t = std::mktime(&tm);
+    CHECK_EQ(detail::format_date(t, true), "2020-01-02 03:04:05");
+}
+
+TEST(format_date_short_old_year_shows_year)
+{
+    std::tm tm{};
+    tm.tm_year = 2001 - 1900;
+    tm.tm_mon = 5;
+    tm.tm_mday = 7;
+    tm.tm_hour = 12;
+    tm.tm_isdst = -1;
+    std::time_t t = std::mktime(&tm);
+    CHECK_EQ(detail::format_date(t, false), "Jun 07  2001");
+}
+
+TEST(default_config_is_ls_lah)
+{
+    Config c = Config::default_config();
+    CHECK(c.show_long_format);
+    CHECK(c.show_all);
+    CHECK(c.show_human_readable);
+    CHECK(c.show_inode);
+    CHECK(c.show_group);
+    CHECK(c.use_colors);
+    CHECK(!c.show_directory_only);
+    CHECK(!c.show_long_date);
+    CHECK(!c.has_paths());
+    CHECK_EQ(c.sort_order, Config::SortOrder::Name);
+}

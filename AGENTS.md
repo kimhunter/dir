@@ -17,6 +17,10 @@
 dir/
 ├── Makefile
 ├── AGENTS.md
+├── test/
+│   ├── test.hpp                 (minimal header-only framework: TEST, CHECK, CHECK_EQ, CaptureStdout, TempDir)
+│   ├── test_main.cpp            (runner; optional substring filter argument)
+│   └── test_*.cpp               (one file per module)
 └── src/
     ├── config.hpp
     ├── config.cpp
@@ -73,6 +77,15 @@ make
 ./dir /path/to/dir
 ./dir --help
 ```
+## Testing
+```bash
+make test                    # builds test_runner from test/*.cpp + src objects (minus main.o), runs it
+make test FILTER=formatter   # run only tests whose name contains "formatter"
+```
+- No third-party framework; `test/test.hpp` is a small roll-your-own one. Add a `TEST(name) { CHECK_EQ(a, b); }` to any `test/test_*.cpp` (new files are picked up automatically).
+- Tests link the same `src/*.o` objects as `dir`, so `src/main.cpp` must keep `main()` and nothing else testable.
+- `OutputFormatter` output is tested via `test::CaptureStdout`; filesystem tests use `test::TempDir`.
+
 ## Committing
 - Use `make format` before staging
 

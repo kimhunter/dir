@@ -1,0 +1,190 @@
+#include "file_scanner.hpp"
+#include "test.hpp"
+#include <algorithm>
+#include <sys/stat.h>
+
+using namespace dir;
+namespace fs = std::filesystem;
+
+static std::vector<std::string> names(const FileScanner::FileList &files)
+{
+    std::vector<std::string> out;
+    for (const auto &f : files)
+    {
+        out.push_back(f.name);
+    }
+    return out;
+}
+
+static const FileAttributes *find(const FileScanner::FileList &files, const std::string &name)
+{
+    auto it = std::find_if(files.begin(), files.end(), [&](const FileAttributes &f) { return f.name == name; });
+    return it == files.end() ? nullptr : &*it;
+}
+
+// Fixture: a.txt (5 bytes), b.txt (10 bytes, 0755), .hidden, sub/
+static void populate(const test::TempDir &dir)
+{
+    dir.write("a.txt", "12345");
+    auto b = dir.write("b.txt", "0123456789");
+    ::chmod(b.c_str(), 0755);
+    dir.write(".hidden", "x");
+    dir.mkdir("sub");
+}
+
+TEST(scanner_lists_entries_with_dot_and_dotdot)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    auto n = names(files);
+    std::sort(n.begin(), n.end());
+
+    CHECK_EQ(n.size(), size_t{ 6 });
+    CHECK((n == std::vector<std::string>{ ".", "..", ".hidden", "a.txt", "b.txt", "sub" }));
+}
+
+TEST(scanner_hides_dotfiles_unless_show_all)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), false);
+
+    CHECK(find(files, ".hidden") == nullptr);
+    CHECK(find(files, "a.txt") != nullptr);
+    // . and .. are always listed
+    CHECK(find(files, ".") != nullptr);
+    CHECK(find(files, "..") != nullptr);
+}
+
+TEST(scanner_fills_attributes)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+
+    const auto *a = find(files, "a.txt");
+    const auto *b = find(files, "b.txt");
+    const auto *sub = find(files, "sub");
+    CHECK(a != nullptr && b != nullptr && sub != nullptr);
+    if (!a || !b || !sub)
+        return;
+
+    CHECK_EQ(a->type, FileType::Regular);
+    CHECK_EQ(a->size, uintmax_t{ 5 });
+    CHECK_EQ(b->size, uintmax_t{ 10 });
+    CHECK(a->inode != 0);
+    CHECK(a->nlinks >= 1);
+    CHECK_EQ(static_cast<uid_t>(a->uid), ::getuid());
+    CHECK(a->modify_time.has_value());
+    CHECK(a->owner_name.has_value());
+
+    CHECK(sub->is_directory());
+    CHECK_EQ(sub->type, FileType::Directory);
+
+    CHECK(b->permissions.user_exec);
+    CHECK(b->permissions.other_read);
+    CHECK(!b->permissions.other_write);
+    CHECK(!a->permissions.user_exec);
+}
+
+TEST(scanner_sort_by_name)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    Config c = Config::default_config();
+    scanner.sort_files(files, c);
+
+    CHECK((names(files) == std::vector<std::string>{ ".", "..", ".hidden", "a.txt", "b.txt", "sub" }));
+
+    c.reverse_sort = true;
+    scanner.sort_files(files, c);
+    CHECK_EQ(files.front().name, "sub");
+    CHECK_EQ(files.back().name, ".");
+}
+
+TEST(scanner_sort_by_size)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    Config c = Config::default_config();
+    c.sort_order = Config::SortOrder::Size;
+    scanner.sort_files(files, c);
+
+    auto pos = [&](const std::string &name)
+    {
+        return std::find_if(files.begin(), files.end(), [&](const FileAttributes &f) { return f.name == name; }) -
+               files.begin();
+    };
+    CHECK(pos(".hidden") < pos("a.txt")); // 1 byte < 5 bytes
+    CHECK(pos("a.txt") < pos("b.txt"));   // 5 bytes < 10 bytes
+}
+
+TEST(scanner_scan_paths_directory)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    Config c = Config::default_config();
+    c.paths = { dir.path().string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK(find(files, "a.txt") != nullptr);
+    CHECK(find(files, "sub") != nullptr);
+}
+
+TEST(scanner_scan_paths_single_file)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    Config c = Config::default_config();
+    c.paths = { (dir.path() / "a.txt").string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    CHECK_EQ(files.at(0).name, "a.txt");
+    CHECK_EQ(files.at(0).size, uintmax_t{ 5 });
+}
+
+// -d: stat the entry itself instead of listing its contents
+TEST(scanner_directory_only_does_not_enumerate)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    c.paths = { dir.path().string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    CHECK_EQ(files.at(0).name, dir.path().filename().string());
+    CHECK(files.at(0).is_directory());
+}
+
+TEST(scanner_missing_path_is_skipped)
+{
+    test::TempDir dir;
+
+    Config c = Config::default_config();
+    c.paths = { (dir.path() / "nope").string() };
+
+    FileScanner scanner;
+    CHECK(scanner.scan_paths(c).empty());
+}

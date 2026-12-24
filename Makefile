@@ -26,6 +26,15 @@ OBJS := $(SRCS:.cpp=.o)
 # Executable name
 EXECUTABLE := dir 
 
+# Tests: every test/*.cpp is linked with all src objects except main.o (which defines main())
+TEST_SRCS := $(wildcard test/*.cpp)
+TEST_OBJS := $(TEST_SRCS:.cpp=.o)
+LIB_OBJS := $(filter-out src/main.o,$(OBJS))
+TEST_RUNNER := test_runner
+
+# Header dependency tracking (-MMD writes .d files) so header edits trigger rebuilds
+DEPS := $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
+
 .PHONY: all clean test run buildc analyze-static format
 
 # Default target
@@ -37,14 +46,22 @@ $(EXECUTABLE): $(OBJS)
 
 # Compile each .cpp to .o
 src/%.o: src/%.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+test/%.o: test/%.cpp
+	$(CXX) $(CXXFLAGS) -Isrc -MMD -MP -c $< -o $@
+
+-include $(DEPS)
 
 format:
-	xcrun clang-format -i src/*.*pp
+	xcrun clang-format -i src/*.*pp test/*.*pp
 
-# Run tests
-# test: $(EXECUTABLE)
-# 	./$(EXECUTABLE) --unittest--
+# Build and run tests (optional filter: make test FILTER=formatter)
+$(TEST_RUNNER): $(TEST_OBJS) $(LIB_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+test: $(TEST_RUNNER)
+	./$(TEST_RUNNER) $(FILTER)
 
 # Run the program
 run: $(EXECUTABLE)
@@ -52,7 +69,7 @@ run: $(EXECUTABLE)
 
 # Clean build artifacts
 clean:
-	rm -f $(OBJS) $(EXECUTABLE)
+	rm -f $(OBJS) $(EXECUTABLE) $(TEST_OBJS) $(TEST_RUNNER) $(DEPS)
 
 # ============================================================================
 # STATIC ANALYSIS TARGET (Clang Static Analyzer)

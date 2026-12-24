@@ -1,0 +1,149 @@
+#include "output_formatter.hpp"
+#include "test.hpp"
+#include <ctime>
+#include <sstream>
+
+using namespace dir;
+namespace fs = std::filesystem;
+
+static std::time_t fixed_time()
+{
+    std::tm tm{};
+    tm.tm_year = 2020 - 1900;
+    tm.tm_mon = 0;
+    tm.tm_mday = 2;
+    tm.tm_hour = 3;
+    tm.tm_min = 4;
+    tm.tm_sec = 5;
+    tm.tm_isdst = -1;
+    return std::mktime(&tm);
+}
+
+// Fully synthetic entry: no filesystem access needed.
+static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inode, uintmax_t nlinks, const char *owner,
+                                const char *group, FileType type = FileType::Regular)
+{
+    FileAttributes f;
+    f.name = std::move(name);
+    f.type = type;
+    f.size = size;
+    f.inode = inode;
+    f.nlinks = nlinks;
+    f.uid = 501;
+    f.gid = 20;
+    f.owner_name = owner;
+    f.group_name = group;
+    f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
+                                            fs::perms::others_read);
+    f.modify_time = fixed_time();
+    return f;
+}
+
+static Config plain_config()
+{
+    Config c = Config::default_config();
+    c.use_colors = false;
+    c.show_long_date = true; // fixed-width, locale-independent date
+    return c;
+}
+
+static std::vector<std::string> run_format(const std::vector<FileAttributes> &files, const Config &config)
+{
+    test::CaptureStdout capture;
+    OutputFormatter{}.format(files, config);
+    std::istringstream in(capture.finish());
+
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);)
+    {
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+TEST(formatter_single_row_exact_output)
+{
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, plain_config());
+
+    CHECK_EQ(lines.size(), size_t{ 2 });
+    CHECK_EQ(lines.at(0), "total 10 B");
+    //                   inode  perms       nl owner  group  size    date                name
+    CHECK_EQ(lines.at(1), " 5 -rw-r--r-- 1 kim  staff 10 B 2020-01-02 03:04:05 a");
+}
+
+// Regression: no separator between permissions and the link count
+TEST(formatter_space_between_permissions_and_nlinks)
+{
+    auto lines = run_format({ make_file("a", 1, 5, 23, "kim", "staff") }, plain_config());
+    CHECK_EQ(lines.size(), size_t{ 2 });
+    CHECK(lines.at(1).find("-rw-r--r-- 23 ") != std::string::npos);
+}
+
+// Every column must line up regardless of how wide each field is
+TEST(formatter_columns_align_with_mixed_widths)
+{
+    std::vector<FileAttributes> files = {
+        make_file("a", 10, 5, 1, "kim", "staff"),
+        make_file("longname", 5ULL * 1024 * 1024, 1152921500312607500ULL, 123, "averyveryverylongowner", "wheel"),
+        make_file("d", 4096, 123456, 12, "root", "admin", FileType::Directory),
+    };
+    auto lines = run_format(files, plain_config());
+
+    CHECK_EQ(lines.size(), size_t{ 4 }); // total + 3 rows
+    // Names are uncolored and are the last field, so the name starts at the same offset on every row.
+    CHECK_EQ(lines.at(1).size() - std::string("a").size(), lines.at(2).size() - std::string("longname").size());
+    CHECK_EQ(lines.at(1).size() - std::string("a").size(), lines.at(3).size() - std::string("d/").size());
+}
+
+TEST(formatter_directories_get_slash_suffix)
+{
+    auto lines = run_format({ make_file("sub", 0, 1, 2, "kim", "staff", FileType::Directory) }, plain_config());
+    CHECK(lines.at(1).ends_with(" sub/"));
+    CHECK(lines.at(1).find("-rw-r--r--") == std::string::npos); // type char 'd' is present
+    CHECK(lines.at(1).find(" drw-r--r-- ") != std::string::npos);
+}
+
+TEST(formatter_no_group_shows_numeric_ids)
+{
+    Config c = plain_config();
+    c.show_group = false;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+
+    CHECK_EQ(lines.size(), size_t{ 2 });
+    CHECK_EQ(lines.at(1), " 5 -rw-r--r-- 1 501  20   10 B 2020-01-02 03:04:05 a");
+}
+
+// Width must come from the displayed string (name), not the numeric id
+TEST(formatter_width_follows_displayed_owner)
+{
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, plain_config());
+    // uid is 501 but "kim" is shown: column is padded to 4, not 3 wide uid or anything larger
+    CHECK(lines.at(1).find(" kim  staff ") != std::string::npos);
+}
+
+TEST(formatter_directory_only_has_no_total_line)
+{
+    Config c = plain_config();
+    c.show_directory_only = true;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+
+    CHECK_EQ(lines.size(), size_t{ 1 });
+    CHECK(lines.at(0).find("total") == std::string::npos);
+}
+
+TEST(formatter_colors_wrap_name)
+{
+    Config c = plain_config();
+    c.use_colors = true;
+    auto lines = run_format({ make_file("sub", 0, 1, 2, "kim", "staff", FileType::Directory) }, c);
+
+    CHECK(lines.at(1).find("\033[") != std::string::npos);
+    CHECK(lines.at(1).find("sub") != std::string::npos);
+}
+
+TEST(formatter_total_sums_sizes)
+{
+    auto lines = run_format({ make_file("a", 1024, 1, 1, "kim", "staff"), make_file("b", 1024, 2, 1, "kim", "staff") },
+                            plain_config());
+    CHECK_EQ(lines.at(0), "total 2 KiB");
+}
