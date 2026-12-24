@@ -59,6 +59,7 @@ class OutputFormatter
     void print_error(const std::string &path, const std::string &error);
 
   private:
+    static std::string build_name(const FileAttributes &file, const Config &config, bool with_link_target);
     static RowFields build_fields(const FileAttributes &file, const Config &config);
     static std::string render_line(const RowFields &f, const Config &config, const ColWidths &w);
     static ColWidths compute_widths(const std::vector<RowFields> &rows);

@@ -36,6 +36,13 @@ Config ConfigParser::parse(span<const string_view> args)
             continue;
         }
 
+        if (arg == "--short")
+        {
+            config.short_names = true;
+            ++i;
+            continue;
+        }
+
         if (arg == "--json")
         {
             config.output_json = true;
@@ -248,6 +255,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "  -x          sort by extension\n";
     cout << "  --date=WHEN which time to show and sort by: c (created), m (modified, default), a (accessed)\n";
     cout << "  --long-date show full ISO8601 dates\n";
+    cout << "  --short     print only names, one per line (honours -F, -A, -d, sorting and colors)\n";
     cout << "  --json      pretty-printed JSON output (raw sizes, UTC ISO8601 dates plus *_unix_ms)\n";
     cout << "  --float     show floating point sizes\n";
     cout << "  --no-group  don't show group\n";

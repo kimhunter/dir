@@ -84,6 +84,16 @@ ColWidths OutputFormatter::compute_widths(const vector<RowFields> &rows)
 
 void OutputFormatter::format(const vector<FileAttributes> &files, const Config &config)
 {
+    // --short: just the names, no columns and no total line
+    if (config.short_names)
+    {
+        for (const auto &file : files)
+        {
+            println("{}", build_name(file, config, false));
+        }
+        return;
+    }
+
     // Pass 1: gather every field as a string, then size the columns from the full dataset
     vector<RowFields> rows;
     rows.reserve(files.size());
@@ -120,6 +130,45 @@ static void append_name(string &out, const FileAttributes &file, bool full)
         out += file.name;
 }
 
+// The displayed name: colored, -F aware, with a / suffix for directories and optionally "-> target" for symlinks
+string OutputFormatter::build_name(const FileAttributes &file, const Config &config, bool with_link_target)
+{
+    string name;
+
+    // -F: the directory is appended straight into the row, name follows unless the dir is the entry itself
+    const bool full = config.show_full_path && file.dir;
+
+    // Colored name with suffix
+    if (config.use_colors)
+    {
+        name += ColorManager::instance().get_color(file);
+        append_name(name, file, full);
+        name += ansi::reset;
+    }
+    else
+    {
+        append_name(name, file, full);
+    }
+
+    // Only add / suffix if name doesn't already end with /
+    if (file.is_directory() && !file.name.ends_with('/'))
+    {
+        name += '/';
+    }
+
+    if (with_link_target && file.is_symlink())
+    {
+        error_code ec;
+        auto target = std::filesystem::read_symlink(file.dir ? *file.dir / file.name : filesystem::path(file.name), ec);
+        if (!ec)
+        {
+            name += " -> " + target.string();
+        }
+    }
+
+    return name;
+}
+
 RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config &config)
 {
     RowFields f;
@@ -147,36 +196,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
         f.size = to_string(file.size);
     }
 
-    // -F: the directory is appended straight into the row, name follows unless the dir is the entry itself
-    const bool full = config.show_full_path && file.dir;
-
-    // Colored name with suffix
-    if (config.use_colors)
-    {
-        f.name += ColorManager::instance().get_color(file);
-        append_name(f.name, file, full);
-        f.name += ansi::reset;
-    }
-    else
-    {
-        append_name(f.name, file, full);
-    }
-
-    // Only add / suffix if name doesn't already end with /
-    if (file.is_directory() && !file.name.ends_with('/'))
-    {
-        f.name += '/';
-    }
-
-    if (file.is_symlink())
-    {
-        error_code ec;
-        auto target = std::filesystem::read_symlink(file.dir ? *file.dir / file.name : filesystem::path(file.name), ec);
-        if (!ec)
-        {
-            f.name += " -> " + target.string();
-        }
-    }
+    f.name = build_name(file, config, true);
 
     return f;
 }

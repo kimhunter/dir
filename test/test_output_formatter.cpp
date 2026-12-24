@@ -206,3 +206,71 @@ TEST(formatter_full_path_joins_dir_and_name)
     CHECK(lines.at(2).ends_with(" /tmp/x/"));
     CHECK(lines.at(3).ends_with(" /tmp/"));
 }
+
+TEST(formatter_short_prints_only_names)
+{
+    Config c = plain_config();
+    c.short_names = true;
+    auto lines = run_format(
+        { make_file("a", 10, 5, 1, "kim", "staff"), make_file("sub", 0, 6, 2, "kim", "staff", FileType::Directory) },
+        c);
+    CHECK_EQ(lines.size(), size_t{ 2 }); // no total line
+    CHECK_EQ(lines.at(0), "a");
+    CHECK_EQ(lines.at(1), "sub/");
+}
+
+TEST(formatter_short_omits_symlink_target)
+{
+    test::TempDir dir;
+    dir.write("real", "x");
+    fs::create_symlink("real", dir.path() / "link");
+    auto link = make_file("link", 0, 1, 1, "kim", "staff", FileType::Symlink);
+    link.dir = std::make_shared<const fs::path>(dir.path());
+    Config c = plain_config();
+    c.short_names = true;
+    CHECK_EQ(run_format({ link }, c).at(0), "link");
+    c.short_names = false;
+    CHECK(run_format({ link }, c).at(1).ends_with(" link -> real"));
+}
+
+TEST(formatter_short_honours_full_path_and_colors)
+{
+    auto f = make_file("a.txt", 0, 1, 1, "kim", "staff");
+    f.dir = std::make_shared<const fs::path>("/tmp/x");
+    Config c = plain_config();
+    c.short_names = true;
+    c.show_full_path = true;
+    CHECK_EQ(run_format({ f }, c).at(0), "/tmp/x/a.txt");
+
+    c.use_colors = true;
+    auto colored = run_format({ f }, c).at(0);
+    CHECK(colored.starts_with("\x1b["));
+    CHECK(colored.find("/tmp/x/a.txt") != std::string::npos);
+}
+
+// Whole pipeline: -A drops . and .., sorting flags reorder, --short prints just the names
+TEST(formatter_short_end_to_end_with_A_and_sorting)
+{
+    test::TempDir dir;
+    dir.write("b.txt", "bbbb");
+    dir.write("a.txt", "a");
+    dir.write(".hidden", "hhhhhhhh");
+
+    Config c = plain_config();
+    c.short_names = true;
+    c.show_dot_entries = false; // -A
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), c.show_all, c.show_dot_entries);
+
+    scanner.sort_files(files, c); // by name
+    CHECK((run_format(files, c) == std::vector<std::string>{ ".hidden", "a.txt", "b.txt" }));
+
+    c.sort_order = Config::SortOrder::Size;
+    scanner.sort_files(files, c);
+    CHECK((run_format(files, c) == std::vector<std::string>{ "a.txt", "b.txt", ".hidden" }));
+
+    c.reverse_sort = true;
+    scanner.sort_files(files, c);
+    CHECK((run_format(files, c) == std::vector<std::string>{ ".hidden", "b.txt", "a.txt" }));
+}

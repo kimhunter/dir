@@ -102,3 +102,9 @@ TEST(parser_json_flag)
     CHECK(!Args{}.parse().output_json);
     CHECK(Args{ "--json" }.parse().output_json);
 }
+
+TEST(parser_short_flag)
+{
+    CHECK(!Args{}.parse().short_names);
+    CHECK(Args{ "--short" }.parse().short_names);
+}

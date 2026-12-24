@@ -129,6 +129,7 @@ struct Config
 
     // Output options
     bool use_colors = true;
+    bool short_names = false; // --short: only names, one per line
     bool output_json = false; // --json: pretty-printed JSON instead of text rows
 
     // Input paths
