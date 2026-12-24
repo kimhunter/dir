@@ -115,30 +115,30 @@ ColWidths OutputFormatter::compute_widths(const vector<FileAttributes> &files, c
 
 void OutputFormatter::format(const vector<FileAttributes> &files, const Config &config)
 {
-    // -d: just show stat info for each entry without enumerating contents
-    if (config.show_directory_only)
+    // Pass 1: gather every field as a string, then size the columns from the full dataset
+    vector<RowFields> rows;
+    rows.reserve(files.size());
+    for (const auto &file : files)
     {
-        ColWidths w = compute_widths(files, config);
-        for (const auto &file : files)
-        {
-            print_file(file, config, w);
-        }
-        return;
+        rows.push_back(build_fields(file, config));
     }
     ColWidths w = compute_widths(files, config);
 
-    // Total size header
-    uintmax_t total = 0;
-    for (const auto &file : files)
+    // Header: total size (not shown with -d, which just stats each entry)
+    if (!config.show_directory_only)
     {
-        total += file.size;
+        uintmax_t total = 0;
+        for (const auto &file : files)
+        {
+            total += file.size;
+        }
+        println("total {}", detail::human_readable_size(total, config.show_float_size));
     }
-    println("total {}", detail::human_readable_size(total, config.show_float_size));
 
-    // Second pass: print each file with computed dynamic widths
-    for (const auto &file : files)
+    // Pass 2: render each row to a string, then print
+    for (const auto &row : rows)
     {
-        print_file(file, config, w);
+        println("{}", render_line(row, config, w));
     }
 }
 
