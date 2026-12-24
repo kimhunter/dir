@@ -7,10 +7,12 @@
 #include <string_view>
 #include <vector>
 
-namespace dir {
+namespace dir
+{
 
 // File type classification based on mode
-enum class FileType : uint8_t {
+enum class FileType : uint8_t
+{
     Regular = 0,
     Directory,
     Symlink,
@@ -22,7 +24,8 @@ enum class FileType : uint8_t {
 };
 
 // File permission flags
-struct PermissionFlags {
+struct PermissionFlags
+{
     bool user_read : 1;
     bool user_write : 1;
     bool user_exec : 1;
@@ -35,14 +38,16 @@ struct PermissionFlags {
     bool setgid : 1;
     bool sticky : 1;
 
-    static constexpr PermissionFlags none() {
+    static constexpr PermissionFlags none()
+    {
         PermissionFlags p{};
         return p;
     }
 };
 
 // Extended file attributes
-struct FileAttributes {
+struct FileAttributes
+{
     std::string name;
     FileType type = FileType::Unknown;
     std::uintmax_t size = 0;
@@ -63,7 +68,8 @@ struct FileAttributes {
 };
 
 // Command line configuration
-struct Config {
+struct Config
+{
     // Display options
     bool show_long_format = true;     // -l (default)
     bool show_all = true;             // -a (default)
@@ -76,7 +82,8 @@ struct Config {
     bool show_total_size = true;      // -s (default)
 
     // Sorting options
-    enum class SortOrder {
+    enum class SortOrder
+    {
         None,
         Name,
         Size,
@@ -100,13 +107,14 @@ struct Config {
 };
 
 // Helper functions declared in config.cpp
-namespace detail {
-    std::string human_readable_size(uintmax_t size);
-    std::string format_date(const std::optional<std::time_t>& time, bool long_date);
-    FileType classify_file(const std::filesystem::file_status& status);
-    PermissionFlags get_permissions(const std::filesystem::perms& p);
-    std::string permission_string(const PermissionFlags& p);
-    std::string file_type_char(FileType type);
+namespace detail
+{
+std::string human_readable_size(uintmax_t size);
+std::string format_date(const std::optional<std::time_t> &opt_time, bool long_date);
+FileType classify_file(const std::filesystem::file_status &status);
+PermissionFlags get_permissions(const std::filesystem::perms &p);
+std::string permission_string(const PermissionFlags &p);
+std::string file_type_char(FileType type);
 } // namespace detail
 
 } // namespace dir

@@ -2,34 +2,36 @@
 
 #include "config.hpp"
 #include <filesystem>
-#include <optional>
-#include <vector>
+#include <grp.h>
 #include <memory>
+#include <optional>
+#include <pwd.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <pwd.h>
-#include <grp.h>
+#include <vector>
 
-namespace dir {
+namespace dir
+{
 
 // Efficient file scanner that reads all attributes in a single syscall
-class FileScanner {
-public:
+class FileScanner
+{
+  public:
     using FileList = std::vector<FileAttributes>;
 
     FileScanner() = default;
 
     // Scan a single directory
-    FileList scan_directory(const std::filesystem::path& dir_path, bool show_all);
+    FileList scan_directory(const std::filesystem::path &dir_path, bool show_all);
 
     // Scan multiple directories
-    FileList scan_paths(const Config& config);
+    FileList scan_paths(const Config &config);
 
     // Sort files based on config
-    void sort_files(FileList& files, const Config& config) const;
+    void sort_files(FileList &files, const Config &config) const;
 
     // Filter files based on config
-    FileList filter_files(const FileList& files, const Config& config) const;
+    FileList filter_files(const FileList &files, const Config &config) const;
 };
 
 } // namespace dir

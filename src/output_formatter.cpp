@@ -1,50 +1,58 @@
 #include "output_formatter.hpp"
 #include <algorithm>
 #include <iostream>
-#include <sstream>
-#include <format>
+#include <print>
+#include <string>
 
 using namespace std;
 
-namespace dir {
+namespace dir
+{
 
-ColorManager& ColorManager::instance() {
+ColorManager &ColorManager::instance()
+{
     static ColorManager inst;
     return inst;
 }
 
-string_view ColorManager::get_color(FileType type) const {
-    switch (type) {
-        case FileType::Directory: return ansi::cyan;
-        case FileType::Symlink: return ansi::magenta;
-        case FileType::Socket: return ansi::magenta;
-        case FileType::FIFO: return ansi::magenta;
-        case FileType::BlockDevice: return ansi::cyan;
-        case FileType::CharDevice: return ansi::cyan;
+string_view ColorManager::get_color(FileType type) const
+{
+    switch (type)
+    {
+        case FileType::Directory:
+            return ansi::cyan;
+        case FileType::Symlink:
+            return ansi::magenta;
+        case FileType::Socket:
+            return ansi::magenta;
+        case FileType::FIFO:
+            return ansi::magenta;
+        case FileType::BlockDevice:
+            return ansi::cyan;
+        case FileType::CharDevice:
+            return ansi::cyan;
         case FileType::Regular:
         default:
-            // Check if executable
             return ansi::white;
     }
 }
 
-string_view ColorManager::get_color(const FileAttributes& file) const {
-    return get_color(file.type);
-}
+string_view ColorManager::get_color(const FileAttributes &file) const { return get_color(file.type); }
 
-string_view ColorManager::get_color(const string& name) const {
-    // Check if directory
-    if (name.ends_with('/')) {
+string_view ColorManager::get_color(const string &name) const
+{
+    if (name.ends_with('/'))
+    {
         return ansi::cyan;
     }
 
-    // Check if executable
     auto ext_pos = name.rfind('.');
-    if (ext_pos != string::npos) {
-        string_view ext = name.substr(ext_pos + 1);
-        if (ext == "sh" || ext == "bash" || ext == "zsh" || ext == "c" ||
-            ext == "cpp" || ext == "h" || ext == "o" || ext == "a" ||
-            ext == "bin" || ext == "exe") {
+    if (ext_pos != string::npos)
+    {
+        string ext = name.substr(ext_pos + 1);
+        if (ext == "sh" || ext == "bash" || ext == "zsh" || ext == "c" || ext == "cpp" || ext == "h" || ext == "o" ||
+            ext == "a" || ext == "bin" || ext == "exe")
+        {
             return ansi::green;
         }
     }
@@ -52,103 +60,129 @@ string_view ColorManager::get_color(const string& name) const {
     return ansi::white;
 }
 
-void OutputFormatter::format(const vector<FileAttributes>& files, const Config& config) {
-    if (!config.show_total_size || config.show_directory_only) {
-        for (const auto& file : files) {
+void OutputFormatter::format(const vector<FileAttributes> &files, const Config &config)
+{
+    if (!config.show_total_size || config.show_directory_only)
+    {
+        for (const auto &file : files)
+        {
             print_file(file, config);
         }
         return;
     }
 
-    // Calculate total size
     uintmax_t total = 0;
-    for (const auto& file : files) {
+    for (const auto &file : files)
+    {
         total += file.size;
     }
 
-    cout << "total " << detail::human_readable_size(total) << "\n";
+    println("total {}", detail::human_readable_size(total));
 
-    for (const auto& file : files) {
+    for (const auto &file : files)
+    {
         print_file(file, config);
     }
 }
 
-void OutputFormatter::print_file(const FileAttributes& file, const Config& config) {
-    ostringstream line;
-
-    if (config.show_inode) {
-        line << format("{:>10} ", file.inode);
+void OutputFormatter::print_file(const FileAttributes &file, const Config &config)
+{
+    if (config.show_inode)
+    {
+        print("{:>10} ", file.inode);
     }
 
-    if (config.show_long_format) {
-        line << detail::permission_string(file.permissions);
-        line << format(" {:>3}", file.nlinks);
+    if (config.show_long_format)
+    {
+        print("{}", detail::permission_string(file.permissions));
+        print(" {:>3}", file.nlinks);
 
-        if (config.show_group && file.owner_name) {
-            line << format(" {:<10}", file.owner_name.value());
-        } else {
-            line << format(" {:<10}", file.uid);
+        if (config.show_group && file.owner_name)
+        {
+            print(" {:<10}", file.owner_name.value());
+        }
+        else
+        {
+            print(" {:<10}", file.uid);
         }
 
-        if (config.show_group && file.group_name) {
-            line << format(" {:<10}", file.group_name.value());
-        } else {
-            line << format(" {:<10}", file.gid);
+        if (config.show_group && file.group_name)
+        {
+            print(" {:<10}", file.group_name.value());
+        }
+        else
+        {
+            print(" {:<10}", file.gid);
         }
 
-        if (config.show_human_readable) {
-            line << format(" {:>10} ", detail::human_readable_size(file.size));
-        } else {
-            line << format(" {:>10} ", file.size);
+        if (config.show_human_readable)
+        {
+            print(" {:>10} ", detail::human_readable_size(file.size));
+        }
+        else
+        {
+            print(" {:>10} ", file.size);
         }
 
-        if (file.modify_time.has_value()) {
-            line << format(" {} ", detail::format_date(file.modify_time, config.show_long_date));
-        } else {
-            line << "         ";
+        string date_str;
+        if (file.modify_time.has_value())
+        {
+            date_str = detail::format_date(file.modify_time, config.show_long_date);
         }
-    } else {
-        line << format(" {:>10} ", file.size);
+        else
+        {
+            date_str = "";
+        }
+        print(" {}", date_str);
+    }
+    else
+    {
+        print(" {:>10} ", file.size);
     }
 
-    // Add color prefix if needed
     string colored_name;
-    if (config.use_colors) {
+    if (config.use_colors)
+    {
         auto color = ColorManager::instance().get_color(file);
-        colored_name += format("{}{}", color, file.name);
+        colored_name += color;
+        colored_name += file.name;
         colored_name += ansi::reset;
-    } else {
+    }
+    else
+    {
         colored_name = file.name;
     }
 
-    // Add trailing slash for directories
-    if (file.is_directory()) {
+    if (file.is_directory())
+    {
         colored_name += "/";
     }
 
-    // Add symlink info
-    if (file.is_symlink()) {
-        // Try to read symlink target
+    if (file.is_symlink())
+    {
         error_code ec;
-        auto target = read_symlink(file.name, ec);
-        if (!ec) {
+        auto target = std::filesystem::read_symlink(file.name, ec);
+        if (!ec)
+        {
             colored_name += " -> " + target.string();
         }
     }
 
-    line << colored_name;
-
-    cout << line.str() << "\n";
+    println("{}", colored_name);
 }
 
-void OutputFormatter::print_directory(const string& dir_name, const Config& config) {
-    if (config.show_long_format) {
-        cout << "total " << "0\n";
+void OutputFormatter::print_directory(const string &dir_name, const Config &config)
+{
+    if (config.show_long_format)
+    {
+        println("total {}", "0");
     }
-    cout << dir_name << "/\n";
+    println("{}", dir_name);
+    println("/");
 }
 
-void OutputFormatter::print_error(const string& path, const string& error) {
+void OutputFormatter::print_error(const string &path, const string &error)
+{
     cerr << "dir: " << path << ": " << error << "\n";
 }
 

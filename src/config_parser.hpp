@@ -7,10 +7,12 @@
 #include <string_view>
 #include <vector>
 
-namespace dir {
+namespace dir
+{
 
 // Configuration parser for command line arguments
-class ConfigParser {
+class ConfigParser
+{
   public:
     static Config parse(int argc, char *argv[]);
     static void print_usage(const char *program_name);

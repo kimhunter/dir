@@ -76,6 +76,12 @@ class Terminal
         write(std::format(fmt, std::forward<Args...>(args)...));
     }
 
+    template <typename... Args> void println(std::format_string<Args...> fmt, Args &&...args)
+    {
+        print(fmt, std::forward<Args...>(args)...);
+        write("\n");
+    }
+
     struct KeyEvent
     {
         enum class Type

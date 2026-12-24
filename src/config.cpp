@@ -1,13 +1,15 @@
 #include "config.hpp"
-#include <sstream>
 #include <ctime>
 #include <format>
+#include <sstream>
 
 using namespace std;
 
-namespace dir {
+namespace dir
+{
 
-Config Config::default_config() {
+Config Config::default_config()
+{
     Config c;
     c.show_long_format = true;
     c.show_all = true;
@@ -24,47 +26,57 @@ Config Config::default_config() {
     return c;
 }
 
-namespace detail {
+namespace detail
+{
 
-std::string human_readable_size(uintmax_t size) {
-    const char* units[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB"};
+std::string human_readable_size(uintmax_t size)
+{
+    const char *units[] = { "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
     int unit_index = 0;
     double size_d = static_cast<double>(size);
 
-    while (size_d >= 1024.0 && unit_index < 5) {
+    while (size_d >= 1024.0 && unit_index < 5)
+    {
         size_d /= 1024.0;
         ++unit_index;
     }
 
     ostringstream oss;
-    oss.precision(0);
     oss << size_d << " " << units[unit_index];
     return oss.str();
 }
 
-std::string format_date(const optional<time_t>& opt_time, bool long_date) {
-    if (!opt_time.has_value()) {
+std::string format_date(const optional<time_t> &opt_time, bool long_date)
+{
+    if (!opt_time.has_value())
+    {
         return "???";
     }
 
     time_t t = opt_time.value();
-    tm* tm_info = localtime(&t);
+    tm *tm_info = localtime(&t);
 
-    if (long_date) {
+    if (long_date)
+    {
         ostringstream oss;
         oss << put_time(tm_info, "%Y-%m-%d %H:%M:%S");
         return oss.str();
-    } else {
+    }
+    else
+    {
         // Show month-day-time or month-day-year
         time_t now_time = time(nullptr);
-        tm* now_info = localtime(&now_time);
+        tm *now_info = localtime(&now_time);
 
         // If file is from this year, show time, otherwise show date
-        if (tm_info->tm_year == now_info->tm_year) {
+        if (tm_info->tm_year == now_info->tm_year)
+        {
             ostringstream oss;
             oss << put_time(tm_info, "%b %d %H:%M");
             return oss.str();
-        } else {
+        }
+        else
+        {
             ostringstream oss;
             oss << put_time(tm_info, "%b %d  %Y");
             return oss.str();
@@ -72,8 +84,10 @@ std::string format_date(const optional<time_t>& opt_time, bool long_date) {
     }
 }
 
-FileType classify_file(const filesystem::file_status& status) {
-    switch (status.type()) {
+FileType classify_file(const filesystem::file_status &status)
+{
+    switch (status.type())
+    {
         case filesystem::file_type::regular:
             return FileType::Regular;
         case filesystem::file_type::directory:
@@ -93,7 +107,8 @@ FileType classify_file(const filesystem::file_status& status) {
     }
 }
 
-PermissionFlags get_permissions(const filesystem::perms& p) {
+PermissionFlags get_permissions(const filesystem::perms &p)
+{
     PermissionFlags flags{};
 
     flags.user_read = (p & filesystem::perms::owner_read) != filesystem::perms::none;
@@ -104,14 +119,15 @@ PermissionFlags get_permissions(const filesystem::perms& p) {
     flags.group_exec = (p & filesystem::perms::group_exec) != filesystem::perms::none;
     flags.other_read = (p & filesystem::perms::others_read) != filesystem::perms::none;
     flags.other_exec = (p & filesystem::perms::others_exec) != filesystem::perms::none;
-    flags.setuid = false;  // Not directly available in std::filesystem::perms
-    flags.setgid = false;  // Not directly available in std::filesystem::perms
-    flags.sticky = false;  // Not directly available in std::filesystem::perms
+    flags.setuid = false; // Not directly available in std::filesystem::perms
+    flags.setgid = false; // Not directly available in std::filesystem::perms
+    flags.sticky = false; // Not directly available in std::filesystem::perms
 
     return flags;
 }
 
-string permission_string(const PermissionFlags& p) {
+string permission_string(const PermissionFlags &p)
+{
     string result;
     result.reserve(10);
 
@@ -127,8 +143,10 @@ string permission_string(const PermissionFlags& p) {
     return result;
 }
 
-string file_type_char(FileType type) {
-    switch (type) {
+string file_type_char(FileType type)
+{
+    switch (type)
+    {
         case FileType::Regular:
             return "-";
         case FileType::Directory:

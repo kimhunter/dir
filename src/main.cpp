@@ -1,21 +1,25 @@
 #include "config_parser.hpp"
 #include "file_scanner.hpp"
 #include "output_formatter.hpp"
+#include <algorithm>
 #include <iostream>
 #include <memory>
-#include <algorithm>
 
 using namespace std;
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[])
+{
     // Parse command line arguments
     dir::Config config = dir::ConfigParser::parse(argc, argv);
 
     // Handle help
-    if (config.paths.empty() && !config.show_directory_only) {
+    if (config.paths.empty() && !config.show_directory_only)
+    {
         // Check if -h or --help was passed (not in default config)
-        for (int i = 1; i < argc; ++i) {
-            if (string(argv[i]) == "-h" || string(argv[i]) == "--help") {
+        for (int i = 1; i < argc; ++i)
+        {
+            if (string(argv[i]) == "-h" || string(argv[i]) == "--help")
+            {
                 dir::ConfigParser::print_usage(argv[0]);
                 return 0;
             }

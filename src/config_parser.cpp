@@ -1,79 +1,93 @@
 #include "config_parser.hpp"
-#include <iostream>
 #include <algorithm>
 #include <format>
+#include <iostream>
 #include <optional>
 #include <string_view>
 #include <vector>
 
 using namespace std;
 
-namespace dir {
+namespace dir
+{
 
-Config ConfigParser::parse(int argc, char *argv[]) {
+Config ConfigParser::parse(int argc, char *argv[])
+{
     Config config = Config::default_config();
 
     int i = 1;
-    while (i < argc) {
+    while (i < argc)
+    {
         string_view arg = argv[i];
 
         // Long options
-        if (arg == "--long-date") {
+        if (arg == "--long-date")
+        {
             config.show_long_date = true;
             ++i;
             continue;
         }
 
-        if (arg == "--no-group") {
+        if (arg == "--no-group")
+        {
             config.show_group = false;
             ++i;
             continue;
         }
 
-        if (arg == "--no-color") {
+        if (arg == "--no-color")
+        {
             config.use_colors = false;
             ++i;
             continue;
         }
 
-        if (arg == "--sort=name") {
+        if (arg == "--sort=name")
+        {
             config.sort_order = Config::SortOrder::Name;
             ++i;
             continue;
         }
 
-        if (arg == "--sort=size") {
+        if (arg == "--sort=size")
+        {
             config.sort_order = Config::SortOrder::Size;
             ++i;
             continue;
         }
 
-        if (arg == "--sort=time") {
+        if (arg == "--sort=time")
+        {
             config.sort_order = Config::SortOrder::Time;
             ++i;
             continue;
         }
 
-        if (arg == "--sort=extension" || arg == "--sort=extension") {
+        if (arg == "--sort=extension" || arg == "--sort=extension")
+        {
             config.sort_order = Config::SortOrder::Type;
             ++i;
             continue;
         }
 
-        if (arg == "--reverse" || arg == "-r") {
+        if (arg == "--reverse" || arg == "-r")
+        {
             config.reverse_sort = true;
             ++i;
             continue;
         }
 
         // Short options (combine like ls)
-        if (arg.starts_with('-') && arg.size() > 1 && !arg.starts_with("--")) {
+        if (arg.starts_with('-') && arg.size() > 1 && !arg.starts_with("--"))
+        {
             string_view flags = arg.substr(1);
 
-            for (size_t j = 0; j < flags.size(); ++j) {
+            for (size_t j = 0; j < flags.size(); ++j)
+            {
                 char flag = flags[j];
 
-                switch (flag) {
+                switch (flag)
+                {
                     case 'l':
                         config.show_long_format = true;
                         break;
@@ -167,7 +181,8 @@ Config ConfigParser::parse(int argc, char *argv[]) {
     return config;
 }
 
-void ConfigParser::print_usage(const char *program_name) {
+void ConfigParser::print_usage(const char *program_name)
+{
     cout << "Usage: " << program_name << " [OPTION]... [FILE]...\n";
     cout << "List directory contents in long format (ls -lah) by default.\n\n";
     cout << "Options:\n";
