@@ -118,6 +118,8 @@ make coverage-html            # HTML report in cov/html, opened in the browser (
 ```
 - Built in a separate `cov/` tree (`-O0`, `-fprofile-instr-generate -fcoverage-mapping`), so `dir` and `test_runner` stay uninstrumented. `cov/` is git-ignored and removed by `make clean`.
 - `NO_COVERAGE` (config.hpp, trailing: `void f() NO_COVERAGE`) leaves a function out of instrumentation; use it only for code that just prints (`print_usage`, `print_error`, `JsonFormatter::format`). `main.cpp` and `terminal.hpp` (needs a real tty) are excluded by file in the Makefile (`COV_IGNORE`).
+- Coverage is at 100% and should stay that way, You should always think out issues in a TDD mindset so they can be tested and covered.
+- Before creating a funciton write tests for how it should preform and then implement the function.
 
 ## Committing
 - Use `make format` before staging
