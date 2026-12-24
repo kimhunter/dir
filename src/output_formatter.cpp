@@ -112,20 +112,12 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
 }
 
 // Append the entry's name, or its absolute path when `full`, directly to `out` (no temporaries)
-static void append_name(string &out, const FileAttributes &file, bool full, bool dir_is_self)
+static void append_name(string &out, const FileAttributes &file, bool full)
 {
-    if (!full)
-    {
+    if (full)
+        detail::append_full_path(out, file);
+    else
         out += file.name;
-        return;
-    }
-    const string &d = file.dir->native();
-    out += d;
-    if (dir_is_self)
-        return;
-    if (!d.ends_with('/'))
-        out += '/';
-    out += file.name;
 }
 
 RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config &config)
@@ -157,18 +149,17 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
 
     // -F: the directory is appended straight into the row, name follows unless the dir is the entry itself
     const bool full = config.show_full_path && file.dir;
-    const bool dir_is_self = file.name == "." || file.name == ".." || file.name == "/";
 
     // Colored name with suffix
     if (config.use_colors)
     {
         f.name += ColorManager::instance().get_color(file);
-        append_name(f.name, file, full, dir_is_self);
+        append_name(f.name, file, full);
         f.name += ansi::reset;
     }
     else
     {
-        append_name(f.name, file, full, dir_is_self);
+        append_name(f.name, file, full);
     }
 
     // Only add / suffix if name doesn't already end with /

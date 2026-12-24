@@ -13,7 +13,7 @@ namespace dir
 static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &path)
 {
     error_code ec;
-    auto status = filesystem::status(path, ec);
+    auto status = filesystem::symlink_status(path, ec); // do not follow symlinks
     if (ec)
         return;
 

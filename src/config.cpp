@@ -183,6 +183,22 @@ string file_type_char(FileType type)
     }
 }
 
+void append_full_path(string &out, const FileAttributes &file)
+{
+    if (!file.dir)
+    {
+        out += file.name;
+        return;
+    }
+    const string &d = file.dir->native();
+    out += d;
+    if (file.name == "." || file.name == ".." || file.name == "/")
+        return;
+    if (!d.ends_with('/'))
+        out += '/';
+    out += file.name;
+}
+
 } // namespace detail
 
 } // namespace dir

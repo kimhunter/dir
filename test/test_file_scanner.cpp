@@ -273,3 +273,16 @@ TEST(scanner_can_omit_dot_and_dotdot)
     std::sort(n.begin(), n.end());
     CHECK((n == std::vector<std::string>{ ".hidden", "a.txt", "b.txt", "sub" }));
 }
+
+TEST(scanner_reports_symlinks_as_symlinks)
+{
+    test::TempDir dir;
+    dir.write("real", "x");
+    std::filesystem::create_symlink("real", dir.path() / "link");
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    const auto *link = find(files, "link");
+    CHECK(link != nullptr);
+    CHECK(link->is_symlink());
+}

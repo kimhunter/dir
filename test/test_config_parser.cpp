@@ -96,3 +96,9 @@ TEST(parser_A_hides_dot_entries_but_keeps_hidden_files)
     Config both = Args{ "-A", "-a" }.parse(); // last one wins
     CHECK(both.show_dot_entries);
 }
+
+TEST(parser_json_flag)
+{
+    CHECK(!Args{}.parse().output_json);
+    CHECK(Args{ "--json" }.parse().output_json);
+}

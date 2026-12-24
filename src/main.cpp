@@ -1,5 +1,6 @@
 #include "config_parser.hpp"
 #include "file_scanner.hpp"
+#include "json_formatter.hpp"
 #include "output_formatter.hpp"
 #include "terminal.hpp"
 #include <algorithm>
@@ -47,8 +48,15 @@ int main(int argc, char *argv[])
     scanner->sort_files(files, config);
 
     // Format and output
-    auto formatter = make_unique<dir::OutputFormatter>();
-    formatter->format(files, config);
+    if (config.output_json)
+    {
+        dir::JsonFormatter::format(files);
+    }
+    else
+    {
+        auto formatter = make_unique<dir::OutputFormatter>();
+        formatter->format(files, config);
+    }
 
     return 0;
 }

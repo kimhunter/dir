@@ -10,7 +10,9 @@
 - Color support for file types
 - `--date=[c|m|a]` selects created/modified/accessed time for the date column and time sorting
 - ISO8601 date format option (`--long-date`)
-- `-F` prints full (absolute) paths instead of names; `.` and `..` are resolved too. Entries share one `shared_ptr<const path>` directory (`FileAttributes::dir`); `..` gets its own copy with the last component removed
+- `-F` prints full (absolute) paths instead of names; `.` and `..` are resolved too
+- `-A` like `-a` but without `.` and `..` (`show_dot_entries = false`); last of `-a`/`-A` wins
+- `--json` pretty-printed JSON array, one object per entry (see JSON Output)
 - Inode display (`-i` default)
 - Group/owner information (`-g` default)
 
@@ -30,6 +32,8 @@ dir/
     ├── config_parser.cpp
     ├── file_scanner.hpp
     ├── file_scanner.cpp
+    ├── json_formatter.hpp
+    ├── json_formatter.cpp
     ├── output_formatter.hpp
     ├── output_formatter.cpp
     ├── terminal.hpp (reused from pathselect)
@@ -67,9 +71,25 @@ Default is `ls -lah`:
 - Regular files: white
 
 ### File Attributes
-- Uses `lstat()` for inode and extended attributes
+- Uses `lstat()` for inode and extended attributes, and `symlink_status` for the type (symlinks are never followed, so they report as symlinks with a target)
 - Handles symlinks correctly
 - Lazy owner/group name resolution
+
+### Paths (`-F`)
+- `FileAttributes::dir` is a `shared_ptr<const std::filesystem::path>`: the absolute, lexically normalized (symlinks not resolved) directory, allocated once per listing and shared by every entry in it
+- `FileAttributes` never concatenates; joining dir + name happens at format time via `detail::append_full_path(out, file)`, appending straight into the output string
+- `.` shares the listing's `dir`. `..` gets its own new `shared_ptr` holding a copy of the directory with the last component removed
+- For `.`, `..` and a root `/` (from `-d`), `dir` is the entry's own path, so only `dir` is appended
+- `Config::show_full_path` is what `-F` sets; the sort order still uses the plain name
+
+### JSON Output (`--json`)
+- `JsonFormatter::to_json(files)` returns the document (testable); `format(files)` prints it. `main()` picks it over `OutputFormatter` when `Config::output_json` is set
+- Top level is an array (`[]` when empty); fields per entry: `name`, `path`, `type`, `size` (raw bytes), `mode`, `links`, `inode`, `uid`, `gid`, `owner`, `group`, the four dates, and `target` for symlinks only
+- Unavailable values (owner name, negative uid/gid, missing dates) are `null`
+- Dates: `modified`, `created`, `accessed`, `changed` as UTC ISO8601 strings, each followed by a `<name>_unix_ms` integer. Timestamps only have one-second resolution, so the ms values are multiples of 1000
+- Strings are escaped; invalid UTF-8 bytes become `\ufffd`
+- `-l`, `-h`, colors, `-F` and `--date` do not affect JSON (`path` is always absolute); `-a`/`-A`, `-d` and sorting do apply
+- JSON is hand-written, no third-party library. Tests use `to_json` and compare exact strings (use epoch 0 for dates to stay timezone independent)
 
 ## Build & Run
 ```bash
@@ -87,12 +107,14 @@ make test FILTER=formatter   # run only tests whose name contains "formatter"
 - No third-party framework; `test/test.hpp` is a small roll-your-own one. Add a `TEST(name) { CHECK_EQ(a, b); }` to any `test/test_*.cpp` (new files are picked up automatically).
 - Tests link the same `src/*.o` objects as `dir`, so `src/main.cpp` must keep `main()` and nothing else testable.
 - `OutputFormatter` output is tested via `test::CaptureStdout`; filesystem tests use `test::TempDir`.
+- Pitfall: `CHECK(...)` is a macro, so a braced list with commas inside it breaks the build; hoist it into a variable. For the `Args` test helper, `Args{ "-A", "-a" }` is two arguments, but `Args{ { "-A", "-a" } }` is read as a single `string_view` built from an iterator pair.
 
 ## Committing
 - Use `make format` before staging
 
 ## Future Enhancements
 - Add more CLI options
-- Support for sorting options
+- Support for more sorting options
+- Sub-second timestamps (would make `*_unix_ms` real milliseconds)
 - Recursive directory listing
 - File type filtering

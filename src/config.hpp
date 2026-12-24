@@ -129,6 +129,7 @@ struct Config
 
     // Output options
     bool use_colors = true;
+    bool output_json = false; // --json: pretty-printed JSON instead of text rows
 
     // Input paths
     std::vector<std::string> paths;
@@ -150,6 +151,8 @@ PermissionFlags get_permissions(const std::filesystem::perms &p);
 // ls-style mode string: type char + rwx triplets (with s/S/t/T for setuid/setgid/sticky)
 std::string permission_string(FileType type, const PermissionFlags &p);
 std::string file_type_char(FileType type);
+// Append the entry's absolute path to `out` (dir, then name unless the dir is the entry itself)
+void append_full_path(std::string &out, const FileAttributes &file);
 } // namespace detail
 
 } // namespace dir
