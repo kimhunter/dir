@@ -110,6 +110,14 @@ make test FILTER=formatter   # run only tests whose name contains "formatter"
 - `OutputFormatter` output is tested via `test::CaptureStdout`; filesystem tests use `test::TempDir`.
 - Pitfall: `CHECK(...)` is a macro, so a braced list with commas inside it breaks the build; hoist it into a variable. For the `Args` test helper, `Args{ "-A", "-a" }` is two arguments, but `Args{ { "-A", "-a" } }` is read as a single `string_view` built from an iterator pair.
 
+### Coverage
+```bash
+make coverage                 # llvm-cov terminal report for src/ (main.cpp excluded)
+make coverage FILTER=json     # coverage from a subset of tests
+make coverage-html            # HTML report in cov/html, opened in the browser (NO_OPEN=1 to skip)
+```
+- Built in a separate `cov/` tree (`-O0`, `-fprofile-instr-generate -fcoverage-mapping`), so `dir` and `test_runner` stay uninstrumented. `cov/` is git-ignored and removed by `make clean`.
+
 ## Committing
 - Use `make format` before staging
 

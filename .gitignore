@@ -4,3 +4,4 @@ dir
 *.o.tmp
 *.d
 test_runner
+cov

@@ -35,7 +35,7 @@ TEST_RUNNER := test_runner
 # Header dependency tracking (-MMD writes .d files) so header edits trigger rebuilds
 DEPS := $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
-.PHONY: all clean test run buildc analyze-static format
+.PHONY: all clean test run buildc analyze-static format coverage coverage-html
 
 # Default target
 all: $(EXECUTABLE)
@@ -70,6 +70,56 @@ run: $(EXECUTABLE)
 # Clean build artifacts
 clean:
 	rm -f $(OBJS) $(EXECUTABLE) $(TEST_OBJS) $(TEST_RUNNER) $(DEPS)
+	rm -rf $(COV_DIR)
+
+# ============================================================================
+# COVERAGE (llvm-cov). Uses a separate object tree so dir/test_runner stay uninstrumented.
+#   make coverage                 terminal report for src/
+#   make coverage FILTER=name     only tests whose name contains "name"
+#   make coverage-html            HTML report in cov/html (opens it)
+# ============================================================================
+COV_DIR := cov
+COV_FLAGS := -fprofile-instr-generate -fcoverage-mapping -O0 -g
+COV_CXXFLAGS := $(filter-out -O3,$(CXXFLAGS)) $(COV_FLAGS)
+COV_LIB_OBJS := $(patsubst src/%.o,$(COV_DIR)/src/%.o,$(LIB_OBJS))
+COV_TEST_OBJS := $(patsubst test/%.o,$(COV_DIR)/test/%.o,$(TEST_OBJS))
+COV_RUNNER := $(COV_DIR)/test_runner
+# Report only src/, excluding test code, SDK headers and main.cpp (not linked into tests)
+COV_IGNORE := -ignore-filename-regex='(/test/|/Applications/|/Library/Developer/|src/main\.cpp)'
+COV_PROFDATA := $(COV_DIR)/test.profdata
+# Narrow console report: drop region/branch columns, then keep only file, lines, missed lines, cover
+COV_NARROW := -show-region-summary=false -show-branch-summary=false
+
+-include $(COV_LIB_OBJS:.o=.d) $(COV_TEST_OBJS:.o=.d)
+
+$(COV_DIR)/src/%.o: src/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(COV_CXXFLAGS) -MMD -MP -c $< -o $@
+
+$(COV_DIR)/test/%.o: test/%.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(COV_CXXFLAGS) -Isrc -MMD -MP -c $< -o $@
+
+$(COV_RUNNER): $(COV_TEST_OBJS) $(COV_LIB_OBJS)
+	$(CXX) $(COV_CXXFLAGS) -o $@ $^
+
+$(COV_PROFDATA): $(COV_RUNNER)
+	rm -f $(COV_DIR)/*.profraw
+	LLVM_PROFILE_FILE=$(COV_DIR)/test-%p.profraw ./$(COV_RUNNER) $(FILTER)
+	xcrun llvm-profdata merge -sparse $(COV_DIR)/*.profraw -o $@
+
+# .PHONY-style: always rerun the tests so the numbers are fresh
+coverage:
+	@rm -f $(COV_PROFDATA)
+	@$(MAKE) --no-print-directory $(COV_PROFDATA) FILTER="$(FILTER)"
+	@xcrun llvm-cov report ./$(COV_RUNNER) -instr-profile=$(COV_PROFDATA) $(COV_IGNORE) $(COV_NARROW)
+
+coverage-html:
+	@rm -f $(COV_PROFDATA)
+	@$(MAKE) --no-print-directory $(COV_PROFDATA) FILTER="$(FILTER)"
+	xcrun llvm-cov show ./$(COV_RUNNER) -instr-profile=$(COV_PROFDATA) $(COV_IGNORE) \
+	    -format=html -output-dir=$(COV_DIR)/html -show-line-counts-or-regions
+	@[ -n "$(NO_OPEN)" ] || open $(COV_DIR)/html/index.html
 
 # ============================================================================
 # STATIC ANALYSIS TARGET (Clang Static Analyzer)
