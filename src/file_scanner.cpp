@@ -9,6 +9,56 @@ using namespace std;
 namespace dir
 {
 
+// Helper: populate a FileAttributes from lstat
+static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &path)
+{
+    error_code ec;
+    auto status = filesystem::status(path, ec);
+    if (ec)
+        return;
+
+    attr.type = detail::classify_file(status);
+    attr.size = filesystem::file_size(path, ec);
+    if (ec)
+        attr.size = 0;
+    attr.permissions = detail::get_permissions(status.permissions());
+
+    struct stat st{};
+    if (::lstat(path.c_str(), &st) == 0)
+    {
+        attr.nlinks = st.st_nlink;
+        attr.uid = st.st_uid;
+        attr.gid = st.st_gid;
+        attr.inode = static_cast<uintmax_t>(st.st_ino);
+        attr.access_time = st.st_atime;
+        attr.modify_time = st.st_mtime;
+        attr.change_time = st.st_ctime;
+
+        // On macOS, st_blocks is 0 for directories; use st_size instead
+        if (attr.type == FileType::Directory)
+        {
+            attr.size = static_cast<uintmax_t>(st.st_size);
+        }
+    }
+
+    if (attr.uid >= 0)
+    {
+        auto owner = getpwuid(attr.uid);
+        if (owner)
+        {
+            attr.owner_name = owner->pw_name;
+        }
+    }
+    if (attr.gid >= 0)
+    {
+        auto group = getgrgid(attr.gid);
+        if (group)
+        {
+            attr.group_name = group->gr_name;
+        }
+    }
+}
+
 FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_path, bool show_all)
 {
     FileList files;
@@ -23,50 +73,29 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
         }
 
         FileAttributes attr;
+        fill_from_stat(attr, entry.path());
         attr.name = entry.path().filename().string();
 
-        // Get file status
-        error_code ec;
-        auto status = filesystem::status(entry.path(), ec);
-        if (ec)
-            continue;
-
-        attr.type = detail::classify_file(status);
-        attr.size = filesystem::file_size(entry.path(), ec);
-        attr.permissions = detail::get_permissions(status.permissions());
-
-        // Get inode and extended attributes using lstat for symlink support
-        struct stat st{};
-        if (::lstat(entry.path().c_str(), &st) == 0)
-        {
-            attr.nlinks = st.st_nlink;
-            attr.uid = st.st_uid;
-            attr.gid = st.st_gid;
-            attr.inode = st.st_ino;
-            attr.access_time = st.st_atime;
-            attr.modify_time = st.st_mtime;
-            attr.change_time = st.st_ctime;
-        }
-
-        // Try to get owner/group names (lazy, optional)
-        if (attr.uid >= 0)
-        {
-            auto owner = getpwuid(attr.uid);
-            if (owner)
-            {
-                attr.owner_name = owner->pw_name;
-            }
-        }
-        if (attr.gid >= 0)
-        {
-            auto group = getgrgid(attr.gid);
-            if (group)
-            {
-                attr.group_name = group->gr_name;
-            }
-        }
-
         files.push_back(std::move(attr));
+    }
+
+    // Always add . and .. entries
+    error_code ec;
+    if (filesystem::is_directory(dir_path, ec))
+    {
+        FileAttributes dot;
+        dot.name = ".";
+        fill_from_stat(dot, dir_path);
+        files.push_back(std::move(dot));
+
+        // .. entry: try to get parent
+        filesystem::path parent = dir_path.parent_path();
+        if (parent.empty())
+            parent = "/";
+        FileAttributes dotdot;
+        dotdot.name = "..";
+        fill_from_stat(dotdot, parent);
+        files.push_back(std::move(dotdot));
     }
 
     return files;
@@ -79,15 +108,36 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
     if (config.paths.empty())
     {
         // Default to current directory
-        all_files = scan_directory(".", config.show_all);
+        filesystem::path dir_path = ".";
+
+        if (config.show_directory_only)
+        {
+            // Show stat for . itself, don't enumerate contents
+            FileAttributes attr;
+            attr.name = dir_path.filename().string();
+            fill_from_stat(attr, dir_path);
+            all_files.push_back(std::move(attr));
+        }
+        else
+        {
+            all_files = scan_directory(dir_path, config.show_all);
+        }
     }
     else
     {
         for (const auto &path_str : config.paths)
         {
-            auto path = filesystem::path(path_str);
+            filesystem::path path(path_str);
 
-            if (filesystem::is_directory(path))
+            if (config.show_directory_only)
+            {
+                // Show stat for the entry itself, never enumerate contents
+                FileAttributes attr;
+                attr.name = path.filename().string();
+                fill_from_stat(attr, path);
+                all_files.push_back(std::move(attr));
+            }
+            else if (filesystem::is_directory(path))
             {
                 auto files = scan_directory(path, config.show_all);
                 all_files.insert(all_files.end(), make_move_iterator(files.begin()), make_move_iterator(files.end()));
@@ -97,41 +147,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
                 // Single file
                 FileAttributes attr;
                 attr.name = path.filename().string();
-
-                error_code ec;
-                auto status = filesystem::status(path, ec);
-                if (!ec)
-                {
-                    attr.type = detail::classify_file(status);
-                    attr.size = filesystem::file_size(path, ec);
-                    attr.permissions = detail::get_permissions(status.permissions());
-
-                    struct stat st{};
-                    if (::lstat(path.c_str(), &st) == 0)
-                    {
-                        attr.nlinks = st.st_nlink;
-                        attr.uid = st.st_uid;
-                        attr.gid = st.st_gid;
-                        attr.inode = st.st_ino;
-                        attr.access_time = st.st_atime;
-                        attr.modify_time = st.st_mtime;
-                        attr.change_time = st.st_ctime;
-                    }
-
-                    if (attr.uid >= 0)
-                    {
-                        auto owner = getpwuid(attr.uid);
-                        if (owner)
-                            attr.owner_name = owner->pw_name;
-                    }
-                    if (attr.gid >= 0)
-                    {
-                        auto group = getgrgid(attr.gid);
-                        if (group)
-                            attr.group_name = group->gr_name;
-                    }
-                }
-
+                fill_from_stat(attr, path);
                 all_files.push_back(std::move(attr));
             }
         }

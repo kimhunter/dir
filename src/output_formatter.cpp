@@ -3,6 +3,7 @@
 #include <iostream>
 #include <print>
 #include <string>
+#include <vector>
 
 using namespace std;
 
@@ -62,7 +63,8 @@ string_view ColorManager::get_color(const string &name) const
 
 void OutputFormatter::format(const vector<FileAttributes> &files, const Config &config)
 {
-    if (!config.show_total_size || config.show_directory_only)
+    // -d: just show stat info for each entry without enumerating contents
+    if (config.show_directory_only)
     {
         for (const auto &file : files)
         {
@@ -71,6 +73,7 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
         return;
     }
 
+    // Default: total size header followed by individual entries
     uintmax_t total = 0;
     for (const auto &file : files)
     {
@@ -87,11 +90,13 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
 
 void OutputFormatter::print_file(const FileAttributes &file, const Config &config)
 {
+    // Inode column
     if (config.show_inode)
     {
         print("{:>10} ", file.inode);
     }
 
+    // Long format
     if (config.show_long_format)
     {
         print("{}", detail::permission_string(file.permissions));
@@ -115,31 +120,38 @@ void OutputFormatter::print_file(const FileAttributes &file, const Config &confi
             print(" {:<10}", file.gid);
         }
 
+        // Size column - human readable with fixed width for alignment
         if (config.show_human_readable)
         {
-            print(" {:>10} ", detail::human_readable_size(file.size));
+            string hr_size = detail::human_readable_size(file.size);
+            int pad = 10 - static_cast<int>(hr_size.size());
+            if (pad < 0) pad = 0;
+            for (int i = 0; i < pad; ++i)
+                print(" ");
+            print("{} ", hr_size);
         }
         else
         {
-            print(" {:>10} ", file.size);
+            print("{:>12} ", file.size);
         }
 
-        string date_str;
+        // Date column  
         if (file.modify_time.has_value())
         {
-            date_str = detail::format_date(file.modify_time, config.show_long_date);
+            string date_str = detail::format_date(file.modify_time, config.show_long_date);
+            print(" {} ", date_str);  // trailing space before filename
         }
         else
         {
-            date_str = "";
+            print(" ??? ");
         }
-        print(" {}", date_str);
     }
     else
     {
-        print(" {:>10} ", file.size);
+        print("{:>10} ", file.size);
     }
 
+    // Build colored name with suffix
     string colored_name;
     if (config.use_colors)
     {
@@ -168,7 +180,8 @@ void OutputFormatter::print_file(const FileAttributes &file, const Config &confi
         }
     }
 
-    println("{}", colored_name);
+    // Print with space before filename for consistent alignment
+    println(" {}", colored_name);
 }
 
 void OutputFormatter::print_directory(const string &dir_name, const Config &config)
