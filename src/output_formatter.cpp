@@ -180,8 +180,8 @@ string OutputFormatter::render_line(const RowFields &f, const Config &config, co
 
     if (config.show_long_format)
     {
-        line += std::format("{}{:>{}} {:<{}} {:<{}} {:>{}} {} ", f.perms, f.nlinks, w.nlinks, f.owner, w.owner, f.group,
-                            w.group, f.size, w.size, f.date);
+        line += std::format("{} {:>{}} {:<{}} {:<{}} {:>{}} {} ", f.perms, f.nlinks, w.nlinks, f.owner, w.owner,
+                            f.group, w.group, f.size, w.size, f.date);
     }
     else
     {
