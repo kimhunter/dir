@@ -11,6 +11,16 @@
 namespace dir
 {
 
+// Dynamic column widths for alignment - computed from actual file data
+struct ColWidths
+{
+    unsigned int inode = 2;
+    unsigned int nlinks = 1;
+    unsigned int owner = 4;
+    unsigned int group = 4;
+    unsigned int size = 3;
+};
+
 // Color manager for file classification
 class ColorManager
 {
@@ -31,9 +41,12 @@ class OutputFormatter
     OutputFormatter() = default;
 
     void format(const std::vector<FileAttributes> &files, const Config &config);
-    void print_file(const FileAttributes &file, const Config &config);
+    void print_file(const FileAttributes &file, const Config &config, const ColWidths &w);
     void print_directory(const std::string &dir_name, const Config &config);
     void print_error(const std::string &path, const std::string &error);
+
+  private:
+    static ColWidths compute_widths(const std::vector<FileAttributes> &files, const Config &config);
 };
 
 } // namespace dir

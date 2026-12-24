@@ -115,6 +115,8 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
             // Show stat for . itself, don't enumerate contents
             FileAttributes attr;
             attr.name = dir_path.filename().string();
+            if (attr.name.empty())
+                attr.name = "/"; // root path: filename() returns ""
             fill_from_stat(attr, dir_path);
             all_files.push_back(std::move(attr));
         }
@@ -134,6 +136,8 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
                 // Show stat for the entry itself, never enumerate contents
                 FileAttributes attr;
                 attr.name = path.filename().string();
+                if (attr.name.empty())
+                    attr.name = "/"; // root path: filename() returns ""
                 fill_from_stat(attr, path);
                 all_files.push_back(std::move(attr));
             }
