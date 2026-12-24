@@ -85,8 +85,9 @@ COV_CXXFLAGS := $(filter-out -O3,$(CXXFLAGS)) $(COV_FLAGS)
 COV_LIB_OBJS := $(patsubst src/%.o,$(COV_DIR)/src/%.o,$(LIB_OBJS))
 COV_TEST_OBJS := $(patsubst test/%.o,$(COV_DIR)/test/%.o,$(TEST_OBJS))
 COV_RUNNER := $(COV_DIR)/test_runner
-# Report only src/, excluding test code, SDK headers and main.cpp (not linked into tests)
-COV_IGNORE := -ignore-filename-regex='(/test/|/Applications/|/Library/Developer/|src/main\.cpp)'
+# Report only src/, excluding test code, SDK headers, main.cpp (not linked into tests) and
+# terminal.hpp (needs a real /dev/tty; only its ansi:: constants are used)
+COV_IGNORE := -ignore-filename-regex='(/test/|/Applications/|/Library/Developer/|src/main\.cpp|src/terminal\.hpp)'
 COV_PROFDATA := $(COV_DIR)/test.profdata
 # Narrow console report: drop region/branch columns, then keep only file, lines, missed lines, cover
 COV_NARROW := -show-region-summary=false -show-branch-summary=false

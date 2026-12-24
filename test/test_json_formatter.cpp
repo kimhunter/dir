@@ -119,3 +119,92 @@ TEST(json_unix_ms_handles_pre_epoch)
     auto doc = JsonFormatter::to_json({ f });
     CHECK(doc.find("\"modified_unix_ms\": -86400000") != std::string::npos);
 }
+
+static bool has_name(const std::string &doc, const std::string &escaped)
+{
+    return doc.find("\"name\": \"" + escaped + "\"") != std::string::npos;
+}
+
+// Boundary values of every valid multi-byte range are kept as is
+TEST(json_keeps_boundary_utf8_sequences)
+{
+    const std::string two = "\xC2\x80";
+    const std::string three = "\xE2\x82\xAC";
+    const std::string three_min = "\xE0\xA0\x80";
+    const std::string three_max_before_surrogates = "\xED\x9F\xBF";
+    const std::string four = "\xF0\x9F\x98\x80";
+    const std::string four_min = "\xF0\x90\x80\x80";
+    const std::string four_max = "\xF4\x8F\xBF\xBF";
+
+    auto doc = JsonFormatter::to_json({ entry(two), entry(three), entry(three_min), entry(three_max_before_surrogates),
+                                        entry(four), entry(four_min), entry(four_max) });
+    for (const auto &s : { two, three, three_min, three_max_before_surrogates, four, four_min, four_max })
+    {
+        CHECK(has_name(doc, s));
+    }
+}
+
+// Overlong forms, surrogates and code points past U+10FFFF are replaced byte by byte
+TEST(json_replaces_overlong_surrogate_and_out_of_range_utf8)
+{
+    auto doc = JsonFormatter::to_json({ entry("\xE0\x80\x80"),        // overlong 3-byte
+                                        entry("\xED\xA0\x80"),        // UTF-16 surrogate
+                                        entry("\xF0\x80\x80\x80"),    // overlong 4-byte
+                                        entry("\xF4\x90\x80\x80") }); // > U+10FFFF
+    CHECK(has_name(doc, "\\ufffd\\ufffd\\ufffd"));
+    CHECK(has_name(doc, "\\ufffd\\ufffd\\ufffd\\ufffd"));
+}
+
+TEST(json_replaces_truncated_and_malformed_utf8)
+{
+    auto doc = JsonFormatter::to_json({ entry("a\xE2\x82"),     // cut off at the end
+                                        entry("\xE2\x82X"),     // bad continuation byte
+                                        entry("\xF0\x9F\x98Y"), // 4-byte with a bad 4th byte
+                                        entry("\x80"),          // lone continuation byte
+                                        entry("\xC0\xAF") });   // never valid lead byte
+    CHECK(has_name(doc, "a\\ufffd\\ufffd"));
+    CHECK(has_name(doc, "\\ufffd\\ufffdX"));
+    CHECK(has_name(doc, "\\ufffd\\ufffd\\ufffdY"));
+    CHECK(has_name(doc, "\\ufffd"));
+    CHECK(has_name(doc, "\\ufffd\\ufffd"));
+}
+
+TEST(json_escapes_backspace_formfeed_and_carriage_return)
+{
+    auto doc = JsonFormatter::to_json({ entry("a\b\f\rb") });
+    CHECK(has_name(doc, "a\\b\\f\\rb"));
+}
+
+TEST(json_type_names)
+{
+    struct Case
+    {
+        FileType type;
+        const char *name;
+    };
+    const Case cases[] = {
+        { FileType::Regular, "file" },
+        { FileType::Directory, "directory" },
+        { FileType::Symlink, "symlink" },
+        { FileType::Socket, "socket" },
+        { FileType::FIFO, "fifo" },
+        { FileType::BlockDevice, "block_device" },
+        { FileType::CharDevice, "char_device" },
+        { FileType::Unknown, "unknown" },
+    };
+    for (const auto &c : cases)
+    {
+        auto doc = JsonFormatter::to_json({ entry("x", c.type) });
+        CHECK(doc.find(std::string("\"type\": \"") + c.name + "\"") != std::string::npos);
+    }
+}
+
+// A symlink whose target can't be read has a null target instead of failing
+TEST(json_symlink_with_unreadable_target_is_null)
+{
+    test::TempDir dir;
+    FileAttributes f = entry("missing", FileType::Symlink);
+    f.dir = std::make_shared<const fs::path>(dir.path());
+    auto doc = JsonFormatter::to_json({ f });
+    CHECK(doc.find("\"target\": null") != std::string::npos);
+}

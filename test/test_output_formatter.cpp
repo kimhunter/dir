@@ -284,3 +284,72 @@ TEST(formatter_no_inode_column_by_default)
     auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
     CHECK_EQ(lines.at(1), "-rw-r--r-- 1 kim  staff 10 B 2020-01-02 03:04:05 a");
 }
+
+TEST(color_by_file_type)
+{
+    const auto &c = ColorManager::instance();
+    CHECK_EQ(c.get_color(FileType::Directory), ansi::cyan);
+    CHECK_EQ(c.get_color(FileType::Symlink), ansi::magenta);
+    CHECK_EQ(c.get_color(FileType::Socket), ansi::magenta);
+    CHECK_EQ(c.get_color(FileType::FIFO), ansi::magenta);
+    CHECK_EQ(c.get_color(FileType::BlockDevice), ansi::cyan);
+    CHECK_EQ(c.get_color(FileType::CharDevice), ansi::cyan);
+    CHECK_EQ(c.get_color(FileType::Regular), ansi::white);
+    CHECK_EQ(c.get_color(FileType::Unknown), ansi::white);
+}
+
+TEST(color_by_file_attributes_uses_its_type)
+{
+    const auto &c = ColorManager::instance();
+    auto dir = make_file("d", 0, 1, 2, "kim", "staff", FileType::Directory);
+    auto file = make_file("f", 0, 1, 1, "kim", "staff");
+    CHECK_EQ(c.get_color(dir), ansi::cyan);
+    CHECK_EQ(c.get_color(file), ansi::white);
+}
+
+TEST(color_by_name)
+{
+    const auto &c = ColorManager::instance();
+    CHECK_EQ(c.get_color(std::string("sub/")), ansi::cyan);
+    for (const char *ext : { "sh", "bash", "zsh", "c", "cpp", "h", "o", "a", "bin", "exe" })
+    {
+        CHECK_EQ(c.get_color(std::string("tool.") + ext), ansi::green);
+    }
+    CHECK_EQ(c.get_color(std::string("notes.txt")), ansi::white);
+    CHECK_EQ(c.get_color(std::string("README")), ansi::white);
+}
+
+// Without -l only the (padded) size is shown before the name
+TEST(formatter_non_long_format_shows_size_and_name)
+{
+    Config c = plain_config();
+    c.show_long_format = false;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+
+    CHECK_EQ(lines.size(), size_t{ 2 });
+    CHECK_EQ(lines.at(0), "total 10 B");
+    CHECK_EQ(lines.at(1), " 5  10 a");
+}
+
+TEST(formatter_print_file_renders_one_row)
+{
+    test::CaptureStdout capture;
+    OutputFormatter{}.print_file(make_file("a", 10, 5, 1, "kim", "staff"), plain_config(), ColWidths{});
+    CHECK_EQ(capture.finish(), " 5 -rw-r--r-- 1 kim  staff 10 B 2020-01-02 03:04:05 a\n");
+}
+
+TEST(formatter_print_directory_long_has_total_line)
+{
+    test::CaptureStdout capture;
+    OutputFormatter{}.print_directory("sub", plain_config());
+    CHECK_EQ(capture.finish(), "total 0\nsub\n/\n");
+}
+
+TEST(formatter_print_directory_without_long_format)
+{
+    Config c = plain_config();
+    c.show_long_format = false;
+    test::CaptureStdout capture;
+    OutputFormatter{}.print_directory("sub", c);
+    CHECK_EQ(capture.finish(), "sub\n/\n");
+}

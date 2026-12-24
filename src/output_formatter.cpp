@@ -239,7 +239,8 @@ void OutputFormatter::print_directory(const string &dir_name, const Config &conf
     println("/");
 }
 
-void OutputFormatter::print_error(const string &path, const std::string &error)
+// Only writes to stderr
+void OutputFormatter::print_error(const string &path, const std::string &error) NO_COVERAGE
 {
     cerr << "dir: " << path << ": " << error << "\n";
 }

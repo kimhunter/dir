@@ -139,3 +139,11 @@ TEST(default_config_is_ls_lah)
     CHECK(!c.has_paths());
     CHECK_EQ(c.sort_order, Config::SortOrder::Name);
 }
+
+TEST(config_show_details_follows_long_format)
+{
+    Config c = Config::default_config();
+    CHECK(c.show_details());
+    c.show_long_format = false;
+    CHECK(!c.show_details());
+}

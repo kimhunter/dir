@@ -274,7 +274,8 @@ string JsonFormatter::to_json(const vector<FileAttributes> &files)
     return out;
 }
 
-void JsonFormatter::format(const vector<FileAttributes> &files)
+// Only writes the document to stdout; to_json is what the tests cover
+void JsonFormatter::format(const vector<FileAttributes> &files) NO_COVERAGE
 {
     string doc = to_json(files);
     fwrite(doc.data(), 1, doc.size(), stdout);
