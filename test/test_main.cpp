@@ -43,11 +43,11 @@ int main(int argc, char *argv[])
         }
         catch (const std::exception &e)
         {
-            test::report_failure(t.file.c_str(), 0, std::string("uncaught exception: ") + e.what());
+            test::report_failure(std::string("uncaught exception: ") + e.what(), t.loc);
         }
         catch (...)
         {
-            test::report_failure(t.file.c_str(), 0, "uncaught non-standard exception");
+            test::report_failure("uncaught non-standard exception", t.loc);
         }
 
         ++ran;

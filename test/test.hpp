@@ -12,6 +12,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <source_location>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -24,7 +25,7 @@ namespace test
 struct TestCase
 {
     std::string name;
-    std::string file;
+    std::source_location loc;
     std::function<void()> fn;
 };
 
@@ -43,7 +44,10 @@ inline int &current_failures()
 
 struct Registrar
 {
-    Registrar(const char *name, const char *file, void (*fn)()) { registry().push_back({ name, file, fn }); }
+    Registrar(const char *name, void (*fn)(), std::source_location loc = std::source_location::current())
+    {
+        registry().push_back({ name, loc, fn });
+    }
 };
 
 template <typename T> std::string show(const T &value)
@@ -64,20 +68,21 @@ template <typename T> std::string show(const T &value)
     }
 }
 
-inline void report_failure(const char *file, int line, const std::string &message)
+inline void report_failure(const std::string &message, std::source_location loc = std::source_location::current())
 {
     ++current_failures();
-    std::cerr << "    " << file << ":" << line << ": " << message << "\n";
+    std::cerr << "    " << loc.file_name() << ":" << loc.line() << ": " << message << "\n";
 }
 
 template <typename A, typename B>
-void check_eq(const A &a, const B &b, const char *ea, const char *eb, const char *file, int line)
+void check_eq(const A &a, const B &b, const char *ea, const char *eb,
+              std::source_location loc = std::source_location::current())
 {
     if (!(a == b))
     {
-        report_failure(file, line,
-                       std::string("CHECK_EQ(") + ea + ", " + eb + ")\n      actual:   \"" + show(a) +
-                           "\"\n      expected: \"" + show(b) + "\"");
+        report_failure(std::string("CHECK_EQ(") + ea + ", " + eb + ")\n      actual:   \"" + show(a) +
+                           "\"\n      expected: \"" + show(b) + "\"",
+                       loc);
     }
 }
 
@@ -182,14 +187,14 @@ class TempDir
 
 #define TEST(name)                                                                                                     \
     static void TEST_CONCAT(test_, name)();                                                                            \
-    static ::test::Registrar TEST_CONCAT(registrar_, name){ #name, __FILE__, TEST_CONCAT(test_, name) };               \
+    static ::test::Registrar TEST_CONCAT(registrar_, name){ #name, TEST_CONCAT(test_, name) };                         \
     static void TEST_CONCAT(test_, name)()
 
 #define CHECK(expr)                                                                                                    \
     do                                                                                                                 \
     {                                                                                                                  \
         if (!(expr))                                                                                                   \
-            ::test::report_failure(__FILE__, __LINE__, "CHECK(" #expr ")");                                            \
+            ::test::report_failure("CHECK(" #expr ")");                                                                \
     } while (0)
 
-#define CHECK_EQ(actual, expected) ::test::check_eq((actual), (expected), #actual, #expected, __FILE__, __LINE__)
+#define CHECK_EQ(actual, expected) ::test::check_eq((actual), (expected), #actual, #expected)
