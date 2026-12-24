@@ -26,7 +26,7 @@ OBJS := $(SRCS:.cpp=.o)
 # Executable name
 EXECUTABLE := dir 
 
-.PHONY: all clean test run buildc analyze-static
+.PHONY: all clean test run buildc analyze-static format
 
 # Default target
 all: $(EXECUTABLE)
@@ -38,6 +38,9 @@ $(EXECUTABLE): $(OBJS)
 # Compile each .cpp to .o
 src/%.o: src/%.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+format:
+	xcrun clang-format -i src/*.*pp
 
 # Run tests
 # test: $(EXECUTABLE)
