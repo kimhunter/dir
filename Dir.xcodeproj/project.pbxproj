@@ -6,6 +6,26 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		3B61175C30DDD2CE007EDBEF /* test_file_scanner.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174F30DDD296007EDBEF /* test_file_scanner.cpp */; };
+		3B61175D30DDD2CE007EDBEF /* test_json_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61175230DDD296007EDBEF /* test_json_formatter.cpp */; };
+		3B61175E30DDD2CE007EDBEF /* test_config_parser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174C30DDD296007EDBEF /* test_config_parser.cpp */; };
+		3B61175F30DDD2CE007EDBEF /* test_output_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61175830DDD296007EDBEF /* test_output_formatter.cpp */; };
+		3B61176030DDD2CE007EDBEF /* test_config.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174930DDD296007EDBEF /* test_config.cpp */; };
+		3B61176130DDD2CE007EDBEF /* test_main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61175530DDD296007EDBEF /* test_main.cpp */; };
+		3B61176230DDD2E0007EDBEF /* json_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173E30DDD296007EDBEF /* json_formatter.cpp */; };
+		3B61176330DDD2E0007EDBEF /* config_parser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173630DDD296007EDBEF /* config_parser.cpp */; };
+		3B61176430DDD2E0007EDBEF /* file_scanner.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173A30DDD296007EDBEF /* file_scanner.cpp */; };
+		3B61176530DDD2E0007EDBEF /* output_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174330DDD296007EDBEF /* output_formatter.cpp */; };
+		3B61176630DDD2E0007EDBEF /* config.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173230DDD296007EDBEF /* config.cpp */; };
+		3B61176730DDD2E0007EDBEF /* json_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173E30DDD296007EDBEF /* json_formatter.cpp */; };
+		3B61176830DDD2E0007EDBEF /* config_parser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173630DDD296007EDBEF /* config_parser.cpp */; };
+		3B61176930DDD2E0007EDBEF /* file_scanner.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173A30DDD296007EDBEF /* file_scanner.cpp */; };
+		3B61176A30DDD2E0007EDBEF /* config.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61173230DDD296007EDBEF /* config.cpp */; };
+		3B61176B30DDD2E0007EDBEF /* output_formatter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174330DDD296007EDBEF /* output_formatter.cpp */; };
+		3B61176C30DDD2E4007EDBEF /* main.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B61174130DDD296007EDBEF /* main.cpp */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXCopyFilesBuildPhase section */
 		3B6EC44930DDCA860099AC14 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -26,35 +46,28 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3B61173130DDD296007EDBEF /* config.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = config.hpp; sourceTree = "<group>"; };
+		3B61173230DDD296007EDBEF /* config.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = config.cpp; sourceTree = "<group>"; };
+		3B61173530DDD296007EDBEF /* config_parser.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = config_parser.hpp; sourceTree = "<group>"; };
+		3B61173630DDD296007EDBEF /* config_parser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = config_parser.cpp; sourceTree = "<group>"; };
+		3B61173930DDD296007EDBEF /* file_scanner.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = file_scanner.hpp; sourceTree = "<group>"; };
+		3B61173A30DDD296007EDBEF /* file_scanner.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = file_scanner.cpp; sourceTree = "<group>"; };
+		3B61173D30DDD296007EDBEF /* json_formatter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = json_formatter.hpp; sourceTree = "<group>"; };
+		3B61173E30DDD296007EDBEF /* json_formatter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = json_formatter.cpp; sourceTree = "<group>"; };
+		3B61174130DDD296007EDBEF /* main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = main.cpp; sourceTree = "<group>"; };
+		3B61174230DDD296007EDBEF /* output_formatter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = output_formatter.hpp; sourceTree = "<group>"; };
+		3B61174330DDD296007EDBEF /* output_formatter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = output_formatter.cpp; sourceTree = "<group>"; };
+		3B61174630DDD296007EDBEF /* terminal.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = terminal.hpp; sourceTree = "<group>"; };
+		3B61174830DDD296007EDBEF /* test.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = test.hpp; sourceTree = "<group>"; };
+		3B61174930DDD296007EDBEF /* test_config.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_config.cpp; sourceTree = "<group>"; };
+		3B61174C30DDD296007EDBEF /* test_config_parser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_config_parser.cpp; sourceTree = "<group>"; };
+		3B61174F30DDD296007EDBEF /* test_file_scanner.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_file_scanner.cpp; sourceTree = "<group>"; };
+		3B61175230DDD296007EDBEF /* test_json_formatter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_json_formatter.cpp; sourceTree = "<group>"; };
+		3B61175530DDD296007EDBEF /* test_main.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_main.cpp; sourceTree = "<group>"; };
+		3B61175830DDD296007EDBEF /* test_output_formatter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_output_formatter.cpp; sourceTree = "<group>"; };
 		3B6EC44B30DDCA860099AC14 /* dir */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = dir; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B6EC48730DDCB130099AC14 /* test */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = test; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		3B6EC4AB30DDCB280099AC14 /* Exceptions for "src" folder in "test" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				main.cpp,
-			);
-			target = 3B6EC48630DDCB130099AC14 /* test */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		3B6EC47330DDCADB0099AC14 /* src */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				3B6EC4AB30DDCB280099AC14 /* Exceptions for "src" folder in "test" target */,
-			);
-			path = src;
-			sourceTree = "<group>";
-		};
-		3B6EC47B30DDCADB0099AC14 /* test */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = test;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		3B6EC44830DDCA860099AC14 /* Frameworks */ = {
@@ -73,8 +86,8 @@
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				3B6EC47330DDCADB0099AC14 /* src */,
-				3B6EC47B30DDCADB0099AC14 /* test */,
+				3B61174730DDD296007EDBEF /* src */,
+				3B61175B30DDD296007EDBEF /* test */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -86,6 +99,39 @@
 				3B6EC48730DDCB130099AC14 /* test */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		3B61174730DDD296007EDBEF /* src */ = {
+			isa = PBXGroup;
+			children = (
+				3B61173130DDD296007EDBEF /* config.hpp */,
+				3B61173230DDD296007EDBEF /* config.cpp */,
+				3B61173530DDD296007EDBEF /* config_parser.hpp */,
+				3B61173630DDD296007EDBEF /* config_parser.cpp */,
+				3B61173930DDD296007EDBEF /* file_scanner.hpp */,
+				3B61173A30DDD296007EDBEF /* file_scanner.cpp */,
+				3B61173D30DDD296007EDBEF /* json_formatter.hpp */,
+				3B61173E30DDD296007EDBEF /* json_formatter.cpp */,
+				3B61174130DDD296007EDBEF /* main.cpp */,
+				3B61174230DDD296007EDBEF /* output_formatter.hpp */,
+				3B61174330DDD296007EDBEF /* output_formatter.cpp */,
+				3B61174630DDD296007EDBEF /* terminal.hpp */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		3B61175B30DDD296007EDBEF /* test */ = {
+			isa = PBXGroup;
+			children = (
+				3B61174830DDD296007EDBEF /* test.hpp */,
+				3B61174930DDD296007EDBEF /* test_config.cpp */,
+				3B61174C30DDD296007EDBEF /* test_config_parser.cpp */,
+				3B61174F30DDD296007EDBEF /* test_file_scanner.cpp */,
+				3B61175230DDD296007EDBEF /* test_json_formatter.cpp */,
+				3B61175530DDD296007EDBEF /* test_main.cpp */,
+				3B61175830DDD296007EDBEF /* test_output_formatter.cpp */,
+			);
+			path = test;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -101,9 +147,6 @@
 			);
 			buildRules = (
 			);
-			fileSystemSynchronizedGroups = (
-				3B6EC47330DDCADB0099AC14 /* src */,
-			);
 			name = dir;
 			productName = dir;
 			productReference = 3B6EC44B30DDCA860099AC14 /* dir */;
@@ -118,10 +161,6 @@
 				3B6EC48530DDCB130099AC14 /* CopyFiles */,
 			);
 			buildRules = (
-			);
-			fileSystemSynchronizedGroups = (
-				3B6EC47330DDCADB0099AC14 /* src */,
-				3B6EC47B30DDCADB0099AC14 /* test */,
 			);
 			name = test;
 			productName = test;
@@ -170,11 +209,28 @@
 		3B6EC44730DDCA860099AC14 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+				3B61176230DDD2E0007EDBEF /* json_formatter.cpp in Sources */,
+				3B61176330DDD2E0007EDBEF /* config_parser.cpp in Sources */,
+				3B61176C30DDD2E4007EDBEF /* main.cpp in Sources */,
+				3B61176430DDD2E0007EDBEF /* file_scanner.cpp in Sources */,
+				3B61176530DDD2E0007EDBEF /* output_formatter.cpp in Sources */,
+				3B61176630DDD2E0007EDBEF /* config.cpp in Sources */,
 			);
 		};
 		3B6EC48330DDCB130099AC14 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+				3B61176730DDD2E0007EDBEF /* json_formatter.cpp in Sources */,
+				3B61176830DDD2E0007EDBEF /* config_parser.cpp in Sources */,
+				3B61176930DDD2E0007EDBEF /* file_scanner.cpp in Sources */,
+				3B61176A30DDD2E0007EDBEF /* config.cpp in Sources */,
+				3B61176B30DDD2E0007EDBEF /* output_formatter.cpp in Sources */,
+				3B61175C30DDD2CE007EDBEF /* test_file_scanner.cpp in Sources */,
+				3B61175D30DDD2CE007EDBEF /* test_json_formatter.cpp in Sources */,
+				3B61175E30DDD2CE007EDBEF /* test_config_parser.cpp in Sources */,
+				3B61175F30DDD2CE007EDBEF /* test_output_formatter.cpp in Sources */,
+				3B61176030DDD2CE007EDBEF /* test_config.cpp in Sources */,
+				3B61176130DDD2CE007EDBEF /* test_main.cpp in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */
@@ -351,6 +407,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 67FT82WY6C;
 				ENABLE_HARDENED_RUNTIME = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 			};
