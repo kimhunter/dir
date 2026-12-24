@@ -127,27 +127,35 @@ PermissionFlags get_permissions(const filesystem::perms &p)
     flags.group_write = (p & filesystem::perms::group_write) != filesystem::perms::none;
     flags.group_exec = (p & filesystem::perms::group_exec) != filesystem::perms::none;
     flags.other_read = (p & filesystem::perms::others_read) != filesystem::perms::none;
+    flags.other_write = (p & filesystem::perms::others_write) != filesystem::perms::none;
     flags.other_exec = (p & filesystem::perms::others_exec) != filesystem::perms::none;
-    flags.setuid = false; // Not directly available in std::filesystem::perms
-    flags.setgid = false; // Not directly available in std::filesystem::perms
-    flags.sticky = false; // Not directly available in std::filesystem::perms
+    flags.setuid = (p & filesystem::perms::set_uid) != filesystem::perms::none;
+    flags.setgid = (p & filesystem::perms::set_gid) != filesystem::perms::none;
+    flags.sticky = (p & filesystem::perms::sticky_bit) != filesystem::perms::none;
 
     return flags;
 }
 
-string permission_string(const PermissionFlags &p)
+string permission_string(FileType type, const PermissionFlags &p)
 {
+    // Execute slot: x/- normally; s/S (setuid, setgid) or t/T (sticky) when the special bit is set.
+    // Lowercase means the execute bit is also set.
+    auto exec_char = [](bool exec, bool special, char on)
+    { return special ? (exec ? on : static_cast<char>(on - 32)) : (exec ? 'x' : '-'); };
+
     string result;
     result.reserve(10);
 
+    result += file_type_char(type);
     result += p.user_read ? 'r' : '-';
     result += p.user_write ? 'w' : '-';
-    result += p.user_exec ? 'x' : '-';
+    result += exec_char(p.user_exec, p.setuid, 's');
     result += p.group_read ? 'r' : '-';
     result += p.group_write ? 'w' : '-';
-    result += p.group_exec ? 'x' : '-';
+    result += exec_char(p.group_exec, p.setgid, 's');
     result += p.other_read ? 'r' : '-';
-    result += p.other_exec ? 'x' : '-';
+    result += p.other_write ? 'w' : '-';
+    result += exec_char(p.other_exec, p.sticky, 't');
 
     return result;
 }

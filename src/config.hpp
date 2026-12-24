@@ -33,6 +33,7 @@ struct PermissionFlags
     bool group_write : 1;
     bool group_exec : 1;
     bool other_read : 1;
+    bool other_write : 1;
     bool other_exec : 1;
     bool setuid : 1;
     bool setgid : 1;
@@ -114,7 +115,8 @@ std::string human_readable_size(uintmax_t size, bool show_float);
 std::string format_date(const std::optional<std::time_t> &opt_time, bool long_date);
 FileType classify_file(const std::filesystem::file_status &status);
 PermissionFlags get_permissions(const std::filesystem::perms &p);
-std::string permission_string(const PermissionFlags &p);
+// ls-style mode string: type char + rwx triplets (with s/S/t/T for setuid/setgid/sticky)
+std::string permission_string(FileType type, const PermissionFlags &p);
 std::string file_type_char(FileType type);
 } // namespace detail
 

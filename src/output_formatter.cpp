@@ -122,7 +122,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
 
     if (config.show_long_format)
     {
-        f.perms = detail::permission_string(file.permissions);
+        f.perms = detail::permission_string(file.type, file.permissions);
         f.nlinks = to_string(file.nlinks);
 
         f.owner = (config.show_group && file.owner_name.has_value()) ? *file.owner_name : to_string(file.uid);
