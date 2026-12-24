@@ -124,6 +124,12 @@ Config ConfigParser::parse(span<const string_view> args)
                         break;
                     case 'a':
                         config.show_all = true;
+                        config.show_dot_entries = true;
+                        break;
+                    case 'A':
+                        // Like -a but without . and ..
+                        config.show_all = true;
+                        config.show_dot_entries = false;
                         break;
                     case 'G':
                         config.show_classified = true;
@@ -177,6 +183,7 @@ Config ConfigParser::parse(span<const string_view> args)
                     case 'f':
                         // No sorting, show . files (implies -a)
                         config.show_all = true;
+                        config.show_dot_entries = true;
                         config.sort_order = Config::SortOrder::None;
                         break;
                     case 'p':
@@ -219,6 +226,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "Options:\n";
     cout << "  -l          long format (default)\n";
     cout << "  -a          show all files including hidden (default)\n";
+    cout << "  -A          like -a, but without . and ..\n";
     cout << "  -h          human-readable sizes (default)\n";
     cout << "  -G          classify files with colors (default)\n";
     cout << "  -g          show group (default)\n";

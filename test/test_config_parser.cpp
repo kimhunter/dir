@@ -86,3 +86,13 @@ TEST(parser_F_enables_full_paths)
     CHECK(!Args{}.parse().show_full_path);
     CHECK(Args{ { "-F" } }.parse().show_full_path);
 }
+
+TEST(parser_A_hides_dot_entries_but_keeps_hidden_files)
+{
+    CHECK(Args{}.parse().show_dot_entries);
+    Config c = Args{ { "-A" } }.parse();
+    CHECK(c.show_all);
+    CHECK(!c.show_dot_entries);
+    Config both = Args{ "-A", "-a" }.parse(); // last one wins
+    CHECK(both.show_dot_entries);
+}

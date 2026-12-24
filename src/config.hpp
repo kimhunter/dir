@@ -103,6 +103,7 @@ struct Config
     // Display options
     bool show_long_format = true;               // -l (default)
     bool show_all = true;                       // -a (default)
+    bool show_dot_entries = true;               // false with -A: hidden files, but no . and ..
     bool show_classified = true;                // -G (default)
     bool show_group = true;                     // -g (default)
     bool show_human_readable = true;            // -h (default)

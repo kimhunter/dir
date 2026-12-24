@@ -261,3 +261,15 @@ TEST(scanner_entries_share_dir_and_dotdot_gets_parent)
     CHECK_EQ(dot->dir->string(), base.string());
     CHECK_EQ(dotdot->dir->string(), base.parent_path().string());
 }
+
+TEST(scanner_can_omit_dot_and_dotdot)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true, false);
+    auto n = names(files);
+    std::sort(n.begin(), n.end());
+    CHECK((n == std::vector<std::string>{ ".hidden", "a.txt", "b.txt", "sub" }));
+}

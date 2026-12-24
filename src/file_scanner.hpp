@@ -22,7 +22,7 @@ class FileScanner
     FileScanner() = default;
 
     // Scan a single directory
-    FileList scan_directory(const std::filesystem::path &dir_path, bool show_all);
+    FileList scan_directory(const std::filesystem::path &dir_path, bool show_all, bool show_dot_entries = true);
 
     // Scan multiple directories
     FileList scan_paths(const Config &config);

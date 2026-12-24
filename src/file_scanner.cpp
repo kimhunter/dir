@@ -89,7 +89,8 @@ void set_dir(FileAttributes &attr, const filesystem::path &p)
 }
 } // namespace
 
-FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_path, bool show_all)
+FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_path, bool show_all,
+                                                  bool show_dot_entries)
 {
     FileList files;
 
@@ -111,9 +112,9 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
         files.push_back(std::move(attr));
     }
 
-    // Always add . and .. entries
+    // Add . and .. entries unless suppressed (-A)
     error_code ec;
-    if (filesystem::is_directory(dir_path, ec))
+    if (show_dot_entries && filesystem::is_directory(dir_path, ec))
     {
         FileAttributes dot;
         dot.name = ".";
@@ -158,7 +159,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
         }
         else
         {
-            all_files = scan_directory(dir_path, config.show_all);
+            all_files = scan_directory(dir_path, config.show_all, config.show_dot_entries);
         }
     }
     else
@@ -180,7 +181,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
             }
             else if (filesystem::is_directory(path))
             {
-                auto files = scan_directory(path, config.show_all);
+                auto files = scan_directory(path, config.show_all, config.show_dot_entries);
                 all_files.insert(all_files.end(), make_move_iterator(files.begin()), make_move_iterator(files.end()));
             }
             else if (filesystem::exists(path))
