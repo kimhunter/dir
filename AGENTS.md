@@ -73,6 +73,8 @@ make
 ./dir /path/to/dir
 ./dir --help
 ```
+## Committing
+- Use `make format` before staging
 
 ## Future Enhancements
 - Add more CLI options
