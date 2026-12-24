@@ -29,6 +29,11 @@ Config Config::default_config()
 namespace detail
 {
 
+// Formats a byte count with binary (IEC) units: each step up is a factor of 1024, not 1000.
+//   KiB = kibibyte = 1024 B      MiB = mebibyte = 1024 KiB     GiB = gibibyte = 1024 MiB
+//   TiB = tebibyte = 1024 GiB    PiB = pebibyte = 1024 TiB (the largest unit; bigger sizes stay in PiB)
+// The decimal (SI) units kB/MB/GB step by 1000, so 1 MB = 1,000,000 B but 1 MiB = 1,048,576 B.
+// Integer output rounds to the nearest whole unit; `show_float` keeps the fraction.
 std::string human_readable_size(uintmax_t size, bool show_float)
 {
     const char *units[] = { "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
