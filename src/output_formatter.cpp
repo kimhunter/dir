@@ -62,52 +62,21 @@ string_view ColorManager::get_color(const string &name) const
     return ansi::white;
 }
 
-// Compute dynamic column widths from actual file data (first pass)
-ColWidths OutputFormatter::compute_widths(const vector<FileAttributes> &files, const Config &config)
+// Compute dynamic column widths from the exact strings that will be rendered,
+// so widths can never disagree with the output.
+ColWidths OutputFormatter::compute_widths(const vector<RowFields> &rows)
 {
     ColWidths w;
 
-    for (const auto &file : files)
+    auto widen = [](unsigned int &col, const string &s) { col = max(col, static_cast<unsigned int>(s.size())); };
+
+    for (const auto &row : rows)
     {
-        // Inode: right-aligned width needed for largest inode in this listing
-        if (config.show_inode)
-        {
-            string inode_str = to_string(file.inode);
-            w.inode = max(w.inode, static_cast<unsigned int>(inode_str.size()));
-        }
-
-        // Nlinks
-        string nlinks_str = to_string(file.nlinks);
-        w.nlinks = max(w.nlinks, static_cast<unsigned int>(nlinks_str.size()));
-
-        // Owner: from owner_name or uid
-        if (config.show_group && file.owner_name.has_value())
-        {
-            w.owner = max(w.owner, static_cast<unsigned int>(file.owner_name->size()));
-        }
-        else
-        {
-            string uid_str = to_string(file.uid);
-            w.owner = max(w.owner, static_cast<unsigned int>(uid_str.size()));
-        }
-
-        // Group: from group_name or gid
-        if (config.show_group && file.group_name.has_value())
-        {
-            w.group = max(w.group, static_cast<unsigned int>(file.group_name->size()));
-        }
-        else
-        {
-            string gid_str = to_string(file.gid);
-            w.group = max(w.group, static_cast<unsigned int>(gid_str.size()));
-        }
-
-        // Size: human-readable string length
-        if (config.show_human_readable)
-        {
-            string hr_size = detail::human_readable_size(file.size, config.show_float_size);
-            w.size = max(w.size, static_cast<unsigned int>(hr_size.size()));
-        }
+        widen(w.inode, row.inode);
+        widen(w.nlinks, row.nlinks);
+        widen(w.owner, row.owner);
+        widen(w.group, row.group);
+        widen(w.size, row.size);
     }
 
     return w;
@@ -122,7 +91,7 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
     {
         rows.push_back(build_fields(file, config));
     }
-    ColWidths w = compute_widths(files, config);
+    ColWidths w = compute_widths(rows);
 
     // Header: total size (not shown with -d, which just stats each entry)
     if (!config.show_directory_only)

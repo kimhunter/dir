@@ -61,7 +61,7 @@ class OutputFormatter
   private:
     static RowFields build_fields(const FileAttributes &file, const Config &config);
     static std::string render_line(const RowFields &f, const Config &config, const ColWidths &w);
-    static ColWidths compute_widths(const std::vector<FileAttributes> &files, const Config &config);
+    static ColWidths compute_widths(const std::vector<RowFields> &rows);
 };
 
 } // namespace dir
