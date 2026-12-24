@@ -175,3 +175,21 @@ TEST(parser_compatibility_flags_are_ignored)
         CHECK(!c.has_paths());
     }
 }
+
+TEST(parser_date_long_names)
+{
+    CHECK_EQ(Args{ "--date=modified" }.parse().date_field, DateField::Modified);
+    CHECK_EQ(Args{ "--date=created" }.parse().date_field, DateField::Created);
+    CHECK_EQ(Args{ "--date=accessed" }.parse().date_field, DateField::Accessed);
+}
+
+// "-" alone and unknown long options are not flags: they are treated as paths
+TEST(parser_lone_dash_and_unknown_long_option_are_paths)
+{
+    Config c = Args{ "-", "--bogus" }.parse();
+    CHECK_EQ(c.paths.size(), size_t{ 2 });
+    if (c.paths.size() != 2)
+        return;
+    CHECK_EQ(c.paths.at(0), "-");
+    CHECK_EQ(c.paths.at(1), "--bogus");
+}

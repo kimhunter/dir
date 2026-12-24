@@ -13,6 +13,12 @@
 namespace dir
 {
 
+namespace detail
+{
+// Fill owner_name / group_name from uid / gid; either stays unset when the id is negative or unknown
+void resolve_owner_and_group(FileAttributes &attr);
+} // namespace detail
+
 // Efficient file scanner that reads all attributes in a single syscall
 class FileScanner
 {

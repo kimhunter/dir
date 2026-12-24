@@ -147,3 +147,66 @@ TEST(config_show_details_follows_long_format)
     c.show_long_format = false;
     CHECK(!c.show_details());
 }
+
+TEST(human_readable_size_caps_at_pebibytes)
+{
+    CHECK_EQ(detail::human_readable_size(uintmax_t{ 1 } << 50, false), "1 PiB");
+    CHECK_EQ(detail::human_readable_size(uintmax_t{ 1 } << 60, false), "1024 PiB");
+}
+
+TEST(format_date_short_this_year_shows_time)
+{
+    std::time_t now = std::time(nullptr);
+    std::tm tm = *std::localtime(&now);
+    char expected[32];
+    std::strftime(expected, sizeof expected, "%b %d %H:%M", &tm);
+    CHECK_EQ(detail::format_date(now, false), expected);
+}
+
+TEST(classify_file_covers_every_type)
+{
+    using ft = fs::file_type;
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::regular)), FileType::Regular);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::directory)), FileType::Directory);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::symlink)), FileType::Symlink);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::socket)), FileType::Socket);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::fifo)), FileType::FIFO);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::block)), FileType::BlockDevice);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::character)), FileType::CharDevice);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::none)), FileType::Unknown);
+    CHECK_EQ(detail::classify_file(fs::file_status(ft::not_found)), FileType::Unknown);
+}
+
+static std::string full_path(const char *dir, const char *name)
+{
+    FileAttributes f;
+    f.name = name;
+    if (dir)
+        f.dir = std::make_shared<const fs::path>(dir);
+    std::string out;
+    detail::append_full_path(out, f);
+    return out;
+}
+
+TEST(append_full_path_cases)
+{
+    CHECK_EQ(full_path(nullptr, "a.txt"), "a.txt"); // no dir: just the name
+    CHECK_EQ(full_path("/tmp/x", "a.txt"), "/tmp/x/a.txt");
+    CHECK_EQ(full_path("/", "a.txt"), "/a.txt");  // no doubled slash under the root
+    CHECK_EQ(full_path("/tmp/x", "."), "/tmp/x"); // . .. and / are the dir itself
+    CHECK_EQ(full_path("/tmp", ".."), "/tmp");
+    CHECK_EQ(full_path("/", "/"), "/");
+}
+
+// An unknown DateField falls back to the modified time
+TEST(file_attributes_date_defaults_to_modified)
+{
+    FileAttributes f;
+    f.modify_time = std::time_t{ 1 };
+    f.create_time = std::time_t{ 2 };
+    f.access_time = std::time_t{ 3 };
+    CHECK_EQ(f.date(DateField::Modified), f.modify_time);
+    CHECK_EQ(f.date(DateField::Created), f.create_time);
+    CHECK_EQ(f.date(DateField::Accessed), f.access_time);
+    CHECK_EQ(f.date(static_cast<DateField>(99)), f.modify_time);
+}

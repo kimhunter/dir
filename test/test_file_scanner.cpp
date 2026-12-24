@@ -430,3 +430,130 @@ TEST(scanner_reports_symlinks_as_symlinks)
     CHECK(link != nullptr);
     CHECK(link->is_symlink());
 }
+
+TEST(scanner_stat_of_missing_path_leaves_defaults)
+{
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    c.paths = { "/definitely/not/here" };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1)
+        return;
+    CHECK_EQ(files.at(0).type, FileType::Unknown);
+    CHECK_EQ(files.at(0).size, uintmax_t{ 0 });
+    CHECK(!files.at(0).owner_name.has_value());
+}
+
+// If the current directory no longer exists a relative path can't be made absolute, so it is kept as is
+TEST(scanner_directory_only_relative_path_kept_when_cwd_is_gone)
+{
+    auto old_cwd = fs::current_path();
+    FileScanner::FileList files;
+    {
+        test::TempDir dir;
+        fs::current_path(dir.path());
+        fs::remove(dir.path());
+
+        Config c = Config::default_config();
+        c.show_directory_only = true;
+        c.paths = { "x" };
+        FileScanner scanner;
+        files = scanner.scan_paths(c);
+        fs::current_path(old_cwd);
+    }
+
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1 || !files.at(0).dir)
+        return;
+    CHECK_EQ(files.at(0).name, "x");
+    CHECK(files.at(0).dir->empty());
+}
+
+TEST(scanner_owner_and_group_lookup)
+{
+    FileAttributes none;
+    detail::resolve_owner_and_group(none); // uid/gid are -1: nothing to look up
+    CHECK(!none.owner_name.has_value());
+    CHECK(!none.group_name.has_value());
+
+    FileAttributes me;
+    me.uid = static_cast<int>(::getuid());
+    me.gid = static_cast<int>(::getgid());
+    detail::resolve_owner_and_group(me);
+    CHECK(me.owner_name.has_value());
+    CHECK(me.group_name.has_value());
+
+    FileAttributes nobody; // ids with no passwd/group entry
+    nobody.uid = 0x7ffffff0;
+    nobody.gid = 0x7ffffff0;
+    detail::resolve_owner_and_group(nobody);
+    CHECK(!nobody.owner_name.has_value());
+    CHECK(!nobody.group_name.has_value());
+}
+
+TEST(scanner_sort_empty_list_is_a_no_op)
+{
+    FileScanner scanner;
+    FileScanner::FileList files;
+    scanner.sort_files(files, Config::default_config());
+    CHECK(files.empty());
+}
+
+static FileAttributes sortable(std::string name, FileType type, std::optional<std::time_t> mtime)
+{
+    FileAttributes f;
+    f.name = std::move(name);
+    f.type = type;
+    f.modify_time = mtime;
+    return f;
+}
+
+// Time sort falls back to the name when either entry has no date
+TEST(scanner_time_sort_falls_back_to_name_when_a_date_is_missing)
+{
+    FileScanner scanner;
+    Config c = Config::default_config();
+    c.sort_order = Config::SortOrder::Time;
+
+    FileScanner::FileList files = { sortable("b", FileType::Regular, std::time_t{ 5 }),
+                                    sortable("a", FileType::Regular, std::nullopt) };
+    scanner.sort_files(files, c);
+    CHECK_EQ(names(files), (std::vector<std::string>{ "a", "b" }));
+
+    FileScanner::FileList other = { sortable("b", FileType::Regular, std::nullopt),
+                                    sortable("a", FileType::Regular, std::time_t{ 5 }) };
+    scanner.sort_files(other, c);
+    CHECK_EQ(names(other), (std::vector<std::string>{ "a", "b" }));
+}
+
+TEST(scanner_sort_by_type_orders_by_file_type)
+{
+    FileScanner scanner;
+    Config c = Config::default_config();
+    c.sort_order = Config::SortOrder::Type;
+
+    FileScanner::FileList files = { sortable("sym", FileType::Symlink, std::nullopt),
+                                    sortable("dir", FileType::Directory, std::nullopt),
+                                    sortable("file", FileType::Regular, std::nullopt) };
+    scanner.sort_files(files, c);
+    for (size_t i = 1; i < files.size(); ++i)
+        CHECK(static_cast<int>(files.at(i - 1).type) <= static_cast<int>(files.at(i).type));
+}
+
+// -f: no sorting, the entries are all kept
+TEST(scanner_sort_none_keeps_every_entry)
+{
+    FileScanner scanner;
+    Config c = Config::default_config();
+    c.sort_order = Config::SortOrder::None;
+
+    FileScanner::FileList files = { sortable("b", FileType::Regular, std::nullopt),
+                                    sortable("a", FileType::Regular, std::nullopt) };
+    scanner.sort_files(files, c);
+    CHECK_EQ(files.size(), size_t{ 2 });
+    CHECK(find(files, "a") != nullptr);
+    CHECK(find(files, "b") != nullptr);
+}

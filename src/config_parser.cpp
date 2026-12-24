@@ -108,7 +108,7 @@ Config ConfigParser::parse(span<const string_view> args)
             continue;
         }
 
-        if (arg == "--sort=extension" || arg == "--sort=extension")
+        if (arg == "--sort=extension")
         {
             config.sort_order = Config::SortOrder::Type;
             ++i;

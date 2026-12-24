@@ -9,46 +9,12 @@ using namespace std;
 namespace dir
 {
 
-// Helper: populate a FileAttributes from lstat
-static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &path)
+// Look up the owner and group names for attr.uid / attr.gid (left unset when unknown)
+void detail::resolve_owner_and_group(FileAttributes &attr)
 {
-    error_code ec;
-    auto status = filesystem::symlink_status(path, ec); // do not follow symlinks
-    if (ec)
-        return;
-
-    attr.type = detail::classify_file(status);
-    attr.size = filesystem::file_size(path, ec);
-    if (ec)
-        attr.size = 0;
-    attr.permissions = detail::get_permissions(status.permissions());
-
-    struct stat st{};
-    if (::lstat(path.c_str(), &st) == 0)
-    {
-        attr.nlinks = st.st_nlink;
-        attr.uid = st.st_uid;
-        attr.gid = st.st_gid;
-        attr.inode = static_cast<uintmax_t>(st.st_ino);
-#ifdef __APPLE__
-        attr.create_time = st.st_birthtime;
-#else
-        attr.create_time = st.st_ctime; // no birth time portably available: use inode change time
-#endif
-        attr.access_time = st.st_atime;
-        attr.modify_time = st.st_mtime;
-        attr.change_time = st.st_ctime;
-
-        // On macOS, st_blocks is 0 for directories; use st_size instead
-        if (attr.type == FileType::Directory)
-        {
-            attr.size = static_cast<uintmax_t>(st.st_size);
-        }
-    }
-
     if (attr.uid >= 0)
     {
-        auto owner = getpwuid(attr.uid);
+        auto owner = getpwuid(static_cast<uid_t>(attr.uid));
         if (owner)
         {
             attr.owner_name = owner->pw_name;
@@ -56,12 +22,49 @@ static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &pa
     }
     if (attr.gid >= 0)
     {
-        auto group = getgrgid(attr.gid);
+        auto group = getgrgid(static_cast<gid_t>(attr.gid));
         if (group)
         {
             attr.group_name = group->gr_name;
         }
     }
+}
+
+// Helper: populate a FileAttributes from lstat (left untouched when the path can't be stat'ed)
+static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &path)
+{
+    struct stat st{};
+    if (::lstat(path.c_str(), &st) != 0)
+        return;
+
+    error_code ec;
+    auto status = filesystem::symlink_status(path, ec); // do not follow symlinks
+    attr.type = detail::classify_file(status);
+    attr.size = filesystem::file_size(path, ec);
+    if (ec)
+        attr.size = 0;
+    attr.permissions = detail::get_permissions(status.permissions());
+
+    attr.nlinks = st.st_nlink;
+    attr.uid = static_cast<int>(st.st_uid);
+    attr.gid = static_cast<int>(st.st_gid);
+    attr.inode = static_cast<uintmax_t>(st.st_ino);
+#ifdef __APPLE__
+    attr.create_time = st.st_birthtime;
+#else
+    attr.create_time = st.st_ctime; // no birth time portably available: use inode change time
+#endif
+    attr.access_time = st.st_atime;
+    attr.modify_time = st.st_mtime;
+    attr.change_time = st.st_ctime;
+
+    // On macOS, st_blocks is 0 for directories; use st_size instead
+    if (attr.type == FileType::Directory)
+    {
+        attr.size = static_cast<uintmax_t>(st.st_size);
+    }
+
+    detail::resolve_owner_and_group(attr);
 }
 
 namespace
@@ -113,8 +116,7 @@ FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_pa
     }
 
     // Add . and .. entries unless suppressed (-A)
-    error_code ec;
-    if (show_dot_entries && filesystem::is_directory(dir_path, ec))
+    if (show_dot_entries)
     {
         FileAttributes dot;
         dot.name = ".";
@@ -150,9 +152,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
         {
             // Show stat for . itself, don't enumerate contents
             FileAttributes attr;
-            attr.name = dir_path.filename().string();
-            if (attr.name.empty())
-                attr.name = "/"; // root path: filename() returns ""
+            attr.name = dir_path.filename().string(); // "."
             set_dir(attr, dir_path);
             fill_from_stat(attr, dir_path);
             all_files.push_back(std::move(attr));

@@ -353,3 +353,72 @@ TEST(formatter_print_directory_without_long_format)
     OutputFormatter{}.print_directory("sub", c);
     CHECK_EQ(capture.finish(), "sub\n/\n");
 }
+
+// -F without a dir has nothing to join, so the plain name is shown
+TEST(formatter_full_path_without_dir_shows_name)
+{
+    Config c = plain_config();
+    c.show_full_path = true;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+    CHECK(lines.at(1).ends_with(" a"));
+}
+
+TEST(formatter_directory_name_already_ending_in_slash_gets_no_second_slash)
+{
+    auto lines = run_format({ make_file("sub/", 0, 1, 2, "kim", "staff", FileType::Directory) }, plain_config());
+    CHECK(lines.at(1).ends_with(" sub/"));
+}
+
+TEST(formatter_symlink_target_is_shown)
+{
+    test::TempDir dir;
+    dir.write("real", "x");
+    fs::create_symlink("real", dir.path() / "link");
+    auto link = make_file("link", 4, 7, 1, "kim", "staff", FileType::Symlink);
+    link.dir = std::make_shared<const fs::path>(dir.path());
+    auto lines = run_format({ link }, plain_config());
+    CHECK(lines.at(1).ends_with(" link -> real"));
+}
+
+// A link that can't be read just shows its name
+TEST(formatter_symlink_with_unreadable_target_shows_only_name)
+{
+    test::TempDir dir;
+    auto link = make_file("missing", 4, 7, 1, "kim", "staff", FileType::Symlink);
+    link.dir = std::make_shared<const fs::path>(dir.path());
+    auto lines = run_format({ link }, plain_config());
+    CHECK(lines.at(1).ends_with(" missing"));
+}
+
+TEST(formatter_symlink_without_dir_reads_relative_to_cwd)
+{
+    test::TempDir dir;
+    dir.write("real", "x");
+    fs::create_symlink("real", dir.path() / "link");
+    auto link = make_file("link", 4, 7, 1, "kim", "staff", FileType::Symlink);
+
+    auto old_cwd = fs::current_path();
+    fs::current_path(dir.path());
+    auto lines = run_format({ link }, plain_config());
+    fs::current_path(old_cwd);
+
+    CHECK(lines.at(1).ends_with(" link -> real"));
+}
+
+// Owner/group names that couldn't be resolved fall back to the numeric ids
+TEST(formatter_missing_names_fall_back_to_ids)
+{
+    auto file = make_file("a", 10, 5, 1, "kim", "staff");
+    file.owner_name.reset();
+    file.group_name.reset();
+    auto lines = run_format({ file }, plain_config());
+    CHECK(lines.at(1).find(" 501  20 ") != std::string::npos); // owner column is padded to 4
+}
+
+TEST(formatter_without_human_readable_shows_raw_sizes)
+{
+    Config c = plain_config();
+    c.show_human_readable = false;
+    auto lines = run_format({ make_file("a", 2048, 5, 1, "kim", "staff") }, c);
+    CHECK(lines.at(1).find(" 2048 ") != std::string::npos);
+}

@@ -208,3 +208,35 @@ TEST(json_symlink_with_unreadable_target_is_null)
     auto doc = JsonFormatter::to_json({ f });
     CHECK(doc.find("\"target\": null") != std::string::npos);
 }
+
+TEST(json_replaces_continuation_byte_above_bf)
+{
+    // E2 82 then C0: the third byte is not a continuation byte
+    auto doc = JsonFormatter::to_json({ entry("\xE2\x82\xC0") });
+    CHECK(has_name(doc, "\\ufffd\\ufffd\\ufffd"));
+}
+
+TEST(json_escapes_delete_character) { CHECK(has_name(JsonFormatter::to_json({ entry("a\x7f") }), "a\\u007f")); }
+
+TEST(json_unknown_type_value_is_unknown)
+{
+    auto doc = JsonFormatter::to_json({ entry("x", static_cast<FileType>(99)) });
+    CHECK(doc.find("\"type\": \"unknown\"") != std::string::npos);
+}
+
+// Without a dir the link is read relative to the current directory
+TEST(json_symlink_without_dir_reads_relative_to_cwd)
+{
+    test::TempDir dir;
+    dir.write("real", "x");
+    fs::create_symlink("real", dir.path() / "link");
+
+    auto old_cwd = fs::current_path();
+    fs::current_path(dir.path());
+    FileAttributes f = entry("link", FileType::Symlink);
+    f.dir = nullptr;
+    auto doc = JsonFormatter::to_json({ f });
+    fs::current_path(old_cwd);
+
+    CHECK(doc.find("\"target\": \"real\"") != std::string::npos);
+}
