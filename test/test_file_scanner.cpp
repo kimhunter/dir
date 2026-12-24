@@ -85,6 +85,8 @@ TEST(scanner_fills_attributes)
     CHECK(a->modify_time.has_value());
     CHECK(a->owner_name.has_value());
 
+    CHECK(a->is_regular());
+    CHECK(!sub->is_regular());
     CHECK(sub->is_directory());
     CHECK_EQ(sub->type, FileType::Directory);
 
@@ -176,6 +178,105 @@ TEST(scanner_directory_only_does_not_enumerate)
     CHECK_EQ(files.size(), size_t{ 1 });
     CHECK_EQ(files.at(0).name, dir.path().filename().string());
     CHECK(files.at(0).is_directory());
+}
+
+// -d on "." and ".." keeps dir as the entry's own (absolute, normalized) path
+TEST(scanner_directory_only_dot_and_dotdot_use_own_path)
+{
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    c.paths = { ".", ".." };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 2 });
+    if (files.size() != 2)
+        return;
+
+    CHECK_EQ(files.at(0).name, ".");
+    CHECK_EQ(files.at(1).name, "..");
+    CHECK(files.at(0).dir != nullptr && files.at(1).dir != nullptr);
+    if (!files.at(0).dir || !files.at(1).dir)
+        return;
+    CHECK_EQ(*files.at(0).dir, fs::current_path().lexically_normal());
+    CHECK_EQ(*files.at(1).dir, fs::current_path().parent_path());
+}
+
+// -d with no paths stats "." itself
+TEST(scanner_directory_only_without_paths_uses_cwd)
+{
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1 || !files.at(0).dir)
+        return;
+    CHECK_EQ(files.at(0).name, ".");
+    CHECK_EQ(*files.at(0).dir, fs::current_path().lexically_normal());
+}
+
+// -d on the filesystem root: no filename, so dir is the root itself
+TEST(scanner_directory_only_root_uses_own_path)
+{
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    c.paths = { "/" };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1 || !files.at(0).dir)
+        return;
+    CHECK_EQ(files.at(0).name, "/");
+    CHECK_EQ(*files.at(0).dir, fs::path("/"));
+}
+
+// No paths and no -d: list the current directory
+TEST(scanner_scan_paths_without_paths_lists_cwd)
+{
+    test::TempDir dir;
+    populate(dir);
+
+    auto old_cwd = fs::current_path();
+    fs::current_path(dir.path());
+
+    Config c = Config::default_config();
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+
+    Config hidden = Config::default_config();
+    hidden.show_all = false;
+    auto visible = scanner.scan_paths(hidden);
+
+    fs::current_path(old_cwd); // restore before any CHECK can return
+
+    CHECK(find(files, "a.txt") != nullptr);
+    CHECK(find(files, "sub") != nullptr);
+    CHECK(find(files, ".hidden") != nullptr);
+    CHECK(find(visible, ".hidden") == nullptr);
+    CHECK(find(visible, "a.txt") != nullptr);
+}
+
+// -d with no paths while the cwd is the filesystem root: the entry is still named ".", dir is "/"
+TEST(scanner_directory_only_without_paths_in_root)
+{
+    auto old_cwd = fs::current_path();
+    fs::current_path("/");
+
+    Config c = Config::default_config();
+    c.show_directory_only = true;
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+
+    fs::current_path(old_cwd); // restore before any CHECK can return
+
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1 || !files.at(0).dir)
+        return;
+    CHECK_EQ(files.at(0).name, ".");
+    CHECK_EQ(*files.at(0).dir, fs::path("/"));
 }
 
 TEST(scanner_missing_path_is_skipped)
