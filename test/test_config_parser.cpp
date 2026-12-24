@@ -114,3 +114,64 @@ TEST(parser_i_enables_inode_column)
     CHECK(!Args{}.parse().show_inode);
     CHECK(Args{ "-i" }.parse().show_inode);
 }
+
+TEST(parser_sort_by_extension)
+{
+    CHECK_EQ(Args{ "--sort=extension" }.parse().sort_order, Config::SortOrder::Type);
+    CHECK_EQ(Args{ "-x" }.parse().sort_order, Config::SortOrder::Type);
+}
+
+TEST(parser_U_sorts_by_time) { CHECK_EQ(Args{ "-U" }.parse().sort_order, Config::SortOrder::Time); }
+
+TEST(parser_f_shows_everything_unsorted)
+{
+    Config c = Args{ "-A", "-f" }.parse(); // -f implies -a, so . and .. come back
+    CHECK(c.show_all);
+    CHECK(c.show_dot_entries);
+    CHECK_EQ(c.sort_order, Config::SortOrder::None);
+}
+
+// -l, -g, -h, -s, -G only switch their feature on
+TEST(parser_feature_flags)
+{
+    CHECK(Args{ "-l" }.parse().show_long_format);
+    CHECK(Args{ "-g" }.parse().show_group);
+    CHECK(Args{ "-h" }.parse().show_human_readable);
+    CHECK(Args{ "-s" }.parse().show_total_size);
+    CHECK(Args{ "-G" }.parse().show_classified);
+}
+
+// -g undoes an earlier -n, and -h/-l/-s are accepted in any combination
+TEST(parser_flags_apply_in_order)
+{
+    Config g_after_n = Args{ "-n", "-g" }.parse();
+    Config n_after_g = Args{ "-g", "-n" }.parse();
+    CHECK(g_after_n.show_group);
+    CHECK(!n_after_g.show_group);
+
+    Config c = Args{ "-lhgs" }.parse();
+    CHECK(c.show_long_format);
+    CHECK(c.show_human_readable);
+    CHECK(c.show_group);
+    CHECK(c.show_total_size);
+}
+
+// Accepted for ls compatibility but change nothing
+TEST(parser_compatibility_flags_are_ignored)
+{
+    const Config defaults = Config::default_config();
+    for (const char *flag : { "-C", "-1", "-b", "-B", "-p", "-L", "-H", "-k", "-Z", "-CbBpLHk1Z" })
+    {
+        Config c = Args{ flag }.parse();
+        CHECK_EQ(c.show_long_format, defaults.show_long_format);
+        CHECK_EQ(c.show_all, defaults.show_all);
+        CHECK_EQ(c.show_dot_entries, defaults.show_dot_entries);
+        CHECK_EQ(c.show_group, defaults.show_group);
+        CHECK_EQ(c.show_human_readable, defaults.show_human_readable);
+        CHECK_EQ(c.show_directory_only, defaults.show_directory_only);
+        CHECK_EQ(c.show_full_path, defaults.show_full_path);
+        CHECK_EQ(c.reverse_sort, defaults.reverse_sort);
+        CHECK_EQ(c.sort_order, defaults.sort_order);
+        CHECK(!c.has_paths());
+    }
+}
