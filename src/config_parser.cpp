@@ -244,7 +244,7 @@ void ConfigParser::print_usage(const char *program_name)
     cout << "  -h          human-readable sizes (default)\n";
     cout << "  -G          classify files with colors (default)\n";
     cout << "  -g          show group (default)\n";
-    cout << "  -i          show inode numbers (default)\n";
+    cout << "  -i          show inode numbers\n";
     cout << "  -d          show directory itself, not contents\n";
     cout << "  -s          show total size (default)\n";
     cout << "  -F          print full paths instead of names\n";

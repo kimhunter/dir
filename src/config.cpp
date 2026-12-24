@@ -16,7 +16,7 @@ Config Config::default_config()
     c.show_classified = true;
     c.show_group = true;
     c.show_human_readable = true;
-    c.show_inode = true;
+    c.show_inode = false;
     c.show_long_date = false;
     c.show_directory_only = false;
     c.show_total_size = true;

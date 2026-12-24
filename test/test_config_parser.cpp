@@ -108,3 +108,9 @@ TEST(parser_short_flag)
     CHECK(!Args{}.parse().short_names);
     CHECK(Args{ "--short" }.parse().short_names);
 }
+
+TEST(parser_i_enables_inode_column)
+{
+    CHECK(!Args{}.parse().show_inode);
+    CHECK(Args{ "-i" }.parse().show_inode);
+}

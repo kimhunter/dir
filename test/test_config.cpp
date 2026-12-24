@@ -105,7 +105,7 @@ TEST(default_config_is_ls_lah)
     CHECK(c.show_long_format);
     CHECK(c.show_all);
     CHECK(c.show_human_readable);
-    CHECK(c.show_inode);
+    CHECK(!c.show_inode);
     CHECK(c.show_group);
     CHECK(c.use_colors);
     CHECK(!c.show_directory_only);

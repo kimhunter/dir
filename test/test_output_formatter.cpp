@@ -43,6 +43,7 @@ static Config plain_config()
 {
     Config c = Config::default_config();
     c.use_colors = false;
+    c.show_inode = true;     // most tests exercise the inode column
     c.show_long_date = true; // fixed-width, locale-independent date
     return c;
 }
@@ -273,4 +274,13 @@ TEST(formatter_short_end_to_end_with_A_and_sorting)
     c.reverse_sort = true;
     scanner.sort_files(files, c);
     CHECK((run_format(files, c) == std::vector<std::string>{ ".hidden", "b.txt", "a.txt" }));
+}
+
+TEST(formatter_no_inode_column_by_default)
+{
+    Config c = Config::default_config();
+    c.use_colors = false;
+    c.show_long_date = true;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+    CHECK_EQ(lines.at(1), "-rw-r--r-- 1 kim  staff 10 B 2020-01-02 03:04:05 a");
 }

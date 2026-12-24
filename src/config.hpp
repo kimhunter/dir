@@ -107,7 +107,7 @@ struct Config
     bool show_classified = true;                // -G (default)
     bool show_group = true;                     // -g (default)
     bool show_human_readable = true;            // -h (default)
-    bool show_inode = true;                     // -i (default)
+    bool show_inode = false;                    // -i (off by default)
     bool show_long_date = false;                // --long-date
     bool show_directory_only = false;           // -d
     bool show_total_size = true;                // -s (default)

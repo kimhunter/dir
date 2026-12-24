@@ -14,7 +14,7 @@
 - `-A` like `-a` but without `.` and `..` (`show_dot_entries = false`); last of `-a`/`-A` wins
 - `--short` prints only names, one per line: no total line, columns or symlink `-> target`. Honours `-F`, `-A`/`-a`, `-d`, sorting, `--reverse` and colors (and keeps the `/` suffix on directories). Built by `OutputFormatter::build_name`, shared with the long format
 - `--json` pretty-printed JSON array, one object per entry (see JSON Output)
-- Inode display (`-i` default)
+- Inode display (`-i`, off by default)
 - Group/owner information (`-g` default)
 
 ## Project Structure
@@ -60,7 +60,7 @@ Default is `ls -lah`:
 - `show_long_format = true`
 - `show_all = true`
 - `show_human_readable = true`
-- `show_inode = true`
+- `show_inode = false` (opt in with `-i`)
 - `show_group = true`
 - `show_total_size = true`
 - `use_colors = true`
