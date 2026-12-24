@@ -63,31 +63,31 @@ std::string format_date(const optional<time_t> &opt_time, bool long_date)
     }
 
     time_t t = opt_time.value();
-    tm *tm_info = localtime(&t);
+    tm tm_info = *localtime(&t); // copy: localtime() returns a shared static buffer
 
     if (long_date)
     {
         ostringstream oss;
-        oss << put_time(tm_info, "%Y-%m-%d %H:%M:%S");
+        oss << put_time(&tm_info, "%Y-%m-%d %H:%M:%S");
         return oss.str();
     }
     else
     {
         // Show month-day-time or month-day-year
         time_t now_time = time(nullptr);
-        tm *now_info = localtime(&now_time);
+        tm now_info = *localtime(&now_time);
 
         // If file is from this year, show time, otherwise show date
-        if (tm_info->tm_year == now_info->tm_year)
+        if (tm_info.tm_year == now_info.tm_year)
         {
             ostringstream oss;
-            oss << put_time(tm_info, "%b %d %H:%M");
+            oss << put_time(&tm_info, "%b %d %H:%M");
             return oss.str();
         }
         else
         {
             ostringstream oss;
-            oss << put_time(tm_info, "%b %d  %Y");
+            oss << put_time(&tm_info, "%b %d  %Y");
             return oss.str();
         }
     }
