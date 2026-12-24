@@ -90,10 +90,10 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
 
 void OutputFormatter::print_file(const FileAttributes &file, const Config &config)
 {
-    // Inode column
+    // Inode column - use wide enough field for 64-bit filesystems
     if (config.show_inode)
     {
-        print("{:>10} ", file.inode);
+        print("{:>20} ", file.inode);
     }
 
     // Long format
