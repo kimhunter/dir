@@ -1,0 +1,193 @@
+#include "config_parser.hpp"
+#include <iostream>
+#include <algorithm>
+#include <format>
+#include <optional>
+#include <string_view>
+#include <vector>
+
+using namespace std;
+
+namespace dir {
+
+Config ConfigParser::parse(int argc, char *argv[]) {
+    Config config = Config::default_config();
+
+    int i = 1;
+    while (i < argc) {
+        string_view arg = argv[i];
+
+        // Long options
+        if (arg == "--long-date") {
+            config.show_long_date = true;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--no-group") {
+            config.show_group = false;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--no-color") {
+            config.use_colors = false;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--sort=name") {
+            config.sort_order = Config::SortOrder::Name;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--sort=size") {
+            config.sort_order = Config::SortOrder::Size;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--sort=time") {
+            config.sort_order = Config::SortOrder::Time;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--sort=extension" || arg == "--sort=extension") {
+            config.sort_order = Config::SortOrder::Type;
+            ++i;
+            continue;
+        }
+
+        if (arg == "--reverse" || arg == "-r") {
+            config.reverse_sort = true;
+            ++i;
+            continue;
+        }
+
+        // Short options (combine like ls)
+        if (arg.starts_with('-') && arg.size() > 1 && !arg.starts_with("--")) {
+            string_view flags = arg.substr(1);
+
+            for (size_t j = 0; j < flags.size(); ++j) {
+                char flag = flags[j];
+
+                switch (flag) {
+                    case 'l':
+                        config.show_long_format = true;
+                        break;
+                    case 'a':
+                        config.show_all = true;
+                        break;
+                    case 'G':
+                        config.show_classified = true;
+                        break;
+                    case 'g':
+                        config.show_group = true;
+                        break;
+                    case 'h':
+                        config.show_human_readable = true;
+                        break;
+                    case 'i':
+                        config.show_inode = true;
+                        break;
+                    case 'd':
+                        config.show_directory_only = true;
+                        break;
+                    case 's':
+                        config.show_total_size = true;
+                        break;
+                    case 'n':
+                        // Numeric owner/group IDs (handled by show_group=false)
+                        config.show_group = false;
+                        break;
+                    case 'S':
+                        config.sort_order = Config::SortOrder::Size;
+                        break;
+                    case 't':
+                        config.sort_order = Config::SortOrder::Time;
+                        break;
+                    case 'U':
+                        config.sort_order = Config::SortOrder::Time;
+                        break;
+                    case 'x':
+                        config.sort_order = Config::SortOrder::Type;
+                        break;
+                    case 'r':
+                        config.reverse_sort = true;
+                        break;
+                    case 'C':
+                        // Column format (not supported)
+                        break;
+                    case '1':
+                        // Single column (not supported)
+                        break;
+                    case 'b':
+                        // Escape non-printable chars (not supported)
+                        break;
+                    case 'B':
+                        // Quote names (not supported)
+                        break;
+                    case 'f':
+                        // No sorting, show . files (implies -a)
+                        config.show_all = true;
+                        config.sort_order = Config::SortOrder::None;
+                        break;
+                    case 'p':
+                        // Append / for directories (shown by default)
+                        break;
+                    case 'F':
+                        // Same as -p
+                        break;
+                    case 'L':
+                        // Follow symlinks (not supported)
+                        break;
+                    case 'H':
+                        // Don't follow symlinks (default)
+                        break;
+                    case 'k':
+                        // Block size in KB (not supported)
+                        break;
+                    default:
+                        // Unknown flag, ignore
+                        break;
+                }
+            }
+
+            ++i;
+            continue;
+        }
+
+        // Positional argument (path)
+        config.paths.push_back(string(arg));
+        ++i;
+    }
+
+    return config;
+}
+
+void ConfigParser::print_usage(const char *program_name) {
+    cout << "Usage: " << program_name << " [OPTION]... [FILE]...\n";
+    cout << "List directory contents in long format (ls -lah) by default.\n\n";
+    cout << "Options:\n";
+    cout << "  -l          long format (default)\n";
+    cout << "  -a          show all files including hidden (default)\n";
+    cout << "  -h          human-readable sizes (default)\n";
+    cout << "  -G          classify files with colors (default)\n";
+    cout << "  -g          show group (default)\n";
+    cout << "  -i          show inode numbers (default)\n";
+    cout << "  -d          show directory itself, not contents\n";
+    cout << "  -s          show total size (default)\n";
+    cout << "  -r, --reverse   reverse sort order\n";
+    cout << "  -n          show numeric owner/group IDs\n";
+    cout << "  -S          sort by size\n";
+    cout << "  -t          sort by modification time\n";
+    cout << "  -x          sort by extension\n";
+    cout << "  --long-date show full ISO8601 dates\n";
+    cout << "  --no-group  don't show group\n";
+    cout << "  --no-color  disable color output\n";
+    cout << "  -h, --help  show this help\n";
+}
+
+} // namespace dir

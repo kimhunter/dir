@@ -1,0 +1,153 @@
+#include "config.hpp"
+#include <sstream>
+#include <ctime>
+#include <format>
+
+using namespace std;
+
+namespace dir {
+
+Config Config::default_config() {
+    Config c;
+    c.show_long_format = true;
+    c.show_all = true;
+    c.show_classified = true;
+    c.show_group = true;
+    c.show_human_readable = true;
+    c.show_inode = true;
+    c.show_long_date = false;
+    c.show_directory_only = false;
+    c.show_total_size = true;
+    c.sort_order = SortOrder::Name;
+    c.reverse_sort = false;
+    c.use_colors = true;
+    return c;
+}
+
+namespace detail {
+
+std::string human_readable_size(uintmax_t size) {
+    const char* units[] = {"B", "KiB", "MiB", "GiB", "TiB", "PiB"};
+    int unit_index = 0;
+    double size_d = static_cast<double>(size);
+
+    while (size_d >= 1024.0 && unit_index < 5) {
+        size_d /= 1024.0;
+        ++unit_index;
+    }
+
+    ostringstream oss;
+    oss.precision(0);
+    oss << size_d << " " << units[unit_index];
+    return oss.str();
+}
+
+std::string format_date(const optional<time_t>& opt_time, bool long_date) {
+    if (!opt_time.has_value()) {
+        return "???";
+    }
+
+    time_t t = opt_time.value();
+    tm* tm_info = localtime(&t);
+
+    if (long_date) {
+        ostringstream oss;
+        oss << put_time(tm_info, "%Y-%m-%d %H:%M:%S");
+        return oss.str();
+    } else {
+        // Show month-day-time or month-day-year
+        time_t now_time = time(nullptr);
+        tm* now_info = localtime(&now_time);
+
+        // If file is from this year, show time, otherwise show date
+        if (tm_info->tm_year == now_info->tm_year) {
+            ostringstream oss;
+            oss << put_time(tm_info, "%b %d %H:%M");
+            return oss.str();
+        } else {
+            ostringstream oss;
+            oss << put_time(tm_info, "%b %d  %Y");
+            return oss.str();
+        }
+    }
+}
+
+FileType classify_file(const filesystem::file_status& status) {
+    switch (status.type()) {
+        case filesystem::file_type::regular:
+            return FileType::Regular;
+        case filesystem::file_type::directory:
+            return FileType::Directory;
+        case filesystem::file_type::symlink:
+            return FileType::Symlink;
+        case filesystem::file_type::socket:
+            return FileType::Socket;
+        case filesystem::file_type::fifo:
+            return FileType::FIFO;
+        case filesystem::file_type::block:
+            return FileType::BlockDevice;
+        case filesystem::file_type::character:
+            return FileType::CharDevice;
+        default:
+            return FileType::Unknown;
+    }
+}
+
+PermissionFlags get_permissions(const filesystem::perms& p) {
+    PermissionFlags flags{};
+
+    flags.user_read = (p & filesystem::perms::owner_read) != filesystem::perms::none;
+    flags.user_write = (p & filesystem::perms::owner_write) != filesystem::perms::none;
+    flags.user_exec = (p & filesystem::perms::owner_exec) != filesystem::perms::none;
+    flags.group_read = (p & filesystem::perms::group_read) != filesystem::perms::none;
+    flags.group_write = (p & filesystem::perms::group_write) != filesystem::perms::none;
+    flags.group_exec = (p & filesystem::perms::group_exec) != filesystem::perms::none;
+    flags.other_read = (p & filesystem::perms::others_read) != filesystem::perms::none;
+    flags.other_exec = (p & filesystem::perms::others_exec) != filesystem::perms::none;
+    flags.setuid = false;  // Not directly available in std::filesystem::perms
+    flags.setgid = false;  // Not directly available in std::filesystem::perms
+    flags.sticky = false;  // Not directly available in std::filesystem::perms
+
+    return flags;
+}
+
+string permission_string(const PermissionFlags& p) {
+    string result;
+    result.reserve(10);
+
+    result += p.user_read ? 'r' : '-';
+    result += p.user_write ? 'w' : '-';
+    result += p.user_exec ? 'x' : '-';
+    result += p.group_read ? 'r' : '-';
+    result += p.group_write ? 'w' : '-';
+    result += p.group_exec ? 'x' : '-';
+    result += p.other_read ? 'r' : '-';
+    result += p.other_exec ? 'x' : '-';
+
+    return result;
+}
+
+string file_type_char(FileType type) {
+    switch (type) {
+        case FileType::Regular:
+            return "-";
+        case FileType::Directory:
+            return "d";
+        case FileType::Symlink:
+            return "l";
+        case FileType::Socket:
+            return "s";
+        case FileType::FIFO:
+            return "p";
+        case FileType::BlockDevice:
+            return "b";
+        case FileType::CharDevice:
+            return "c";
+        default:
+            return "?";
+    }
+}
+
+} // namespace detail
+
+} // namespace dir

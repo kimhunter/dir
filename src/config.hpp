@@ -1,0 +1,112 @@
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace dir {
+
+// File type classification based on mode
+enum class FileType : uint8_t {
+    Regular = 0,
+    Directory,
+    Symlink,
+    Socket,
+    FIFO,
+    BlockDevice,
+    CharDevice,
+    Unknown
+};
+
+// File permission flags
+struct PermissionFlags {
+    bool user_read : 1;
+    bool user_write : 1;
+    bool user_exec : 1;
+    bool group_read : 1;
+    bool group_write : 1;
+    bool group_exec : 1;
+    bool other_read : 1;
+    bool other_exec : 1;
+    bool setuid : 1;
+    bool setgid : 1;
+    bool sticky : 1;
+
+    static constexpr PermissionFlags none() {
+        PermissionFlags p{};
+        return p;
+    }
+};
+
+// Extended file attributes
+struct FileAttributes {
+    std::string name;
+    FileType type = FileType::Unknown;
+    std::uintmax_t size = 0;
+    PermissionFlags permissions;
+    std::uintmax_t nlinks = 0;
+    std::uintmax_t inode = 0;
+    int uid = -1;
+    int gid = -1;
+    std::optional<std::time_t> access_time;
+    std::optional<std::time_t> modify_time;
+    std::optional<std::time_t> change_time;
+    std::optional<std::string> owner_name;
+    std::optional<std::string> group_name;
+
+    bool is_directory() const noexcept { return type == FileType::Directory; }
+    bool is_symlink() const noexcept { return type == FileType::Symlink; }
+    bool is_regular() const noexcept { return type == FileType::Regular; }
+};
+
+// Command line configuration
+struct Config {
+    // Display options
+    bool show_long_format = true;     // -l (default)
+    bool show_all = true;             // -a (default)
+    bool show_classified = true;      // -G (default)
+    bool show_group = true;           // -g (default)
+    bool show_human_readable = true;  // -h (default)
+    bool show_inode = true;           // -i (default)
+    bool show_long_date = false;      // --long-date
+    bool show_directory_only = false; // -d
+    bool show_total_size = true;      // -s (default)
+
+    // Sorting options
+    enum class SortOrder {
+        None,
+        Name,
+        Size,
+        Time,
+        Type
+    };
+    SortOrder sort_order = SortOrder::Name;
+    bool reverse_sort = false;
+
+    // Output options
+    bool use_colors = true;
+
+    // Input paths
+    std::vector<std::string> paths;
+
+    // Get default config (ls -lah)
+    static Config default_config();
+
+    bool has_paths() const noexcept { return !paths.empty(); }
+    bool show_details() const noexcept { return show_long_format; }
+};
+
+// Helper functions declared in config.cpp
+namespace detail {
+    std::string human_readable_size(uintmax_t size);
+    std::string format_date(const std::optional<std::time_t>& time, bool long_date);
+    FileType classify_file(const std::filesystem::file_status& status);
+    PermissionFlags get_permissions(const std::filesystem::perms& p);
+    std::string permission_string(const PermissionFlags& p);
+    std::string file_type_char(FileType type);
+} // namespace detail
+
+} // namespace dir

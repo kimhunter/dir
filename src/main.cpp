@@ -1,12 +1,42 @@
+#include "config_parser.hpp"
+#include "file_scanner.hpp"
+#include "output_formatter.hpp"
 #include <iostream>
-#include <string>
+#include <memory>
+#include <algorithm>
 
-using 
-namespace std;
+using namespace std;
 
-int main(int argc, [[maybe_unused]] char** argv)
-{
-cout << "hey world!" << endl;
+int main(int argc, char* argv[]) {
+    // Parse command line arguments
+    dir::Config config = dir::ConfigParser::parse(argc, argv);
+
+    // Handle help
+    if (config.paths.empty() && !config.show_directory_only) {
+        // Check if -h or --help was passed (not in default config)
+        for (int i = 1; i < argc; ++i) {
+            if (string(argv[i]) == "-h" || string(argv[i]) == "--help") {
+                dir::ConfigParser::print_usage(argv[0]);
+                return 0;
+            }
+        }
+    }
+
+    // Create file scanner
+    auto scanner = make_unique<dir::FileScanner>();
+
+    // Scan files
+    auto files = scanner->scan_paths(config);
+
+    // Filter files based on config
+    files = scanner->filter_files(files, config);
+
+    // Sort files
+    scanner->sort_files(files, config);
+
+    // Format and output
+    auto formatter = make_unique<dir::OutputFormatter>();
+    formatter->format(files, config);
+
     return 0;
 }
-
