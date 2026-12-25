@@ -46,6 +46,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3B2FECCE30DE08FA0009CFDF /* Makefile */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.make; path = Makefile; sourceTree = "<group>"; };
 		3B61173130DDD296007EDBEF /* config.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = config.hpp; sourceTree = "<group>"; };
 		3B61173230DDD296007EDBEF /* config.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = config.cpp; sourceTree = "<group>"; };
 		3B61173530DDD296007EDBEF /* config_parser.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = config_parser.hpp; sourceTree = "<group>"; };
@@ -86,6 +87,7 @@
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				3B2FECCE30DE08FA0009CFDF /* Makefile */,
 				3B61174730DDD296007EDBEF /* src */,
 				3B61175B30DDD296007EDBEF /* test */,
 				000000000000000000000020 /* Products */,
