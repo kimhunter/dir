@@ -3,6 +3,7 @@
 #include <cstring>
 #include <dirent.h>
 #include <format>
+#include <functional>
 
 using namespace std;
 
@@ -16,17 +17,13 @@ void detail::resolve_owner_and_group(FileAttributes &attr)
     {
         auto owner = getpwuid(static_cast<uid_t>(attr.uid));
         if (owner)
-        {
             attr.owner_name = owner->pw_name;
-        }
     }
     if (attr.gid >= 0)
     {
         auto group = getgrgid(static_cast<gid_t>(attr.gid));
         if (group)
-        {
             attr.group_name = group->gr_name;
-        }
     }
 }
 
@@ -199,68 +196,56 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
     return all_files;
 }
 
+constexpr auto to_lower(unsigned char c) { return static_cast<char>(std::tolower(c)); }
+
+std::string_view get_extension(const std::string_view &name)
+{
+    const auto dot = name.rfind('.');
+    if (dot == std::string_view::npos || dot == name.size() - 1)
+        return {};
+    return name.substr(dot);
+}
+
 void FileScanner::sort_files(FileList &files, const Config &config) const
 {
     if (files.empty())
         return;
 
-    auto get_extension = [](const string &name) -> string
-    {
-        size_t dot = name.rfind('.');
-        if (dot == string::npos || dot == name.size() - 1)
-        {
-            return {};
-        }
-        return name.substr(dot);
-    };
-
-    auto compare = [&config, &get_extension](const FileAttributes &a, const FileAttributes &b)
+    auto compare = [&] -> std::function<bool(const FileAttributes &, const FileAttributes &)>
     {
         switch (config.sort_order)
         {
             case Config::SortOrder::Name:
-                return a.name.compare(b.name) < 0;
-            case Config::SortOrder::Size:
-                return a.size < b.size;
-            case Config::SortOrder::Time:
-            {
-                auto ta = a.date(config.date_field);
-                auto tb = b.date(config.date_field);
-                if (ta && tb)
-                {
-                    return *ta < *tb;
-                }
-            }
-                return a.name.compare(b.name) < 0;
-            case Config::SortOrder::Type:
-            {
-                // Sort by file extension (case-insensitive), then by name
-                auto ext_a = get_extension(a.name);
-                auto ext_b = get_extension(b.name);
-                // Case-insensitive comparison, shorter extension comes first
-                size_t min_len = min(ext_a.size(), ext_b.size());
-                for (size_t i = 0; i < min_len; ++i)
-                {
-                    char ca = tolower(ext_a[i]);
-                    char cb = tolower(ext_b[i]);
-                    if (ca != cb)
-                    {
-                        return ca < cb;
-                    }
-                }
-                // If one extension is shorter, it comes first
-                if (ext_a.size() != ext_b.size())
-                {
-                    return ext_a.size() < ext_b.size();
-                }
-                // Extensions equal, fall back to name
-                return a.name.compare(b.name) < 0;
-            }
-            default:
-                return false;
-        }
-    };
+                return [](const FileAttributes &a, const FileAttributes &b) { return a.name.compare(b.name) < 0; };
 
+            case Config::SortOrder::Size:
+                return [](const FileAttributes &a, const FileAttributes &b) { return a.size < b.size; };
+            case Config::SortOrder::Time:
+                return [dateField = config.date_field](const FileAttributes &a, const FileAttributes &b)
+                {
+                    const auto ta = a.date(dateField);
+                    const auto tb = b.date(dateField);
+                    if (ta && tb)
+                        return *ta < *tb;
+                    return a.name.compare(b.name) < 0;
+                };
+            case Config::SortOrder::Type:
+                return [](const FileAttributes &a, const FileAttributes &b)
+                {
+                    // Sort by extension (case-insensitive), then by name
+                    const auto ext_a = get_extension(a.name);
+                    const auto ext_b = get_extension(b.name);
+
+                    if (!std::ranges::equal(ext_a, ext_b, {}, to_lower, to_lower))
+                    {
+                        return std::ranges::lexicographical_compare(ext_a, ext_b, {}, to_lower, to_lower);
+                    }
+                    return a.name < b.name;
+                };
+            default:
+                return [](const FileAttributes &a, const FileAttributes &b) { return a.size < b.size; };
+        }
+    }();
     sort(files.begin(), files.end(), compare);
 
     if (config.reverse_sort)
