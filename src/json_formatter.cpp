@@ -1,7 +1,7 @@
 #include "json_formatter.hpp"
-#include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <iostream>
 #include <string_view>
 
 using namespace std;
@@ -278,7 +278,7 @@ string JsonFormatter::to_json(const vector<FileAttributes> &files)
 void JsonFormatter::format(const vector<FileAttributes> &files) NO_COVERAGE
 {
     string doc = to_json(files);
-    fwrite(doc.data(), 1, doc.size(), stdout);
+    cout.write(doc.data(), static_cast<streamsize>(doc.size()));
 }
 
 } // namespace dir

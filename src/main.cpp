@@ -13,8 +13,19 @@ using namespace std;
 
 int main(int argc, char *argv[])
 {
+
+    const vector<string_view> args = [argv, argc]
+    {
+        vector<string_view> a;
+        for (int i = 1; i < argc; i++)
+        {
+            a.emplace_back(argv[i]);
+        }
+        return a;
+    }();
+
     // Parse command line arguments
-    const vector<string_view> args(argv + 1, argv + argc);
+    //    const vector<string_view> args(argv + 1, argv + argc);
     dir::Config config = dir::ConfigParser::parse(args);
 
     // Only emit color codes when writing to a terminal (e.g. not when piped)

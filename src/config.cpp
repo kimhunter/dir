@@ -36,8 +36,9 @@ namespace detail
 // Integer output rounds to the nearest whole unit; `show_float` keeps the fraction.
 std::string human_readable_size(uintmax_t size, bool show_float)
 {
-    const char *units[] = { "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
-    int unit_index = 0;
+    static const vector<string_view> units{ "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
+
+    size_t unit_index = 0;
     double size_d = static_cast<double>(size);
 
     while (size_d >= 1024.0 && unit_index < 5)

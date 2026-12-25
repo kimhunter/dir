@@ -3,14 +3,15 @@
 # Compiler and flags
 CXX := clang++
 CXXWARN := -Wall -Wextra -Werror \
-           -Winvalid-offsetof \
+           -Wunsafe-buffer-usage \
+           -Wdeprecated-declarations \
            -Werror=incompatible-pointer-types \
            -Werror=return-type \
-           -Wunreachable-code \
-           -Wswitch \
            -Winfinite-recursion \
+           -Winvalid-offsetof \
            -Wrange-loop-analysis \
-           -Wdeprecated-declarations \
+           -Wswitch \
+           -Wunreachable-code \
            -Wno-gcc-compat
 
 CXXFLAGS := -std=c++23 \
@@ -18,6 +19,7 @@ CXXFLAGS := -std=c++23 \
              -fdiagnostics-show-note-include-stack \
              -fmacro-backtrace-limit=0 \
              -fstrict-aliasing \
+             -fsafe-buffer-usage-suggestions \
              $(CXXWARN)
 
 # Source files and objects
