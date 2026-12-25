@@ -129,6 +129,12 @@ make -j5 coverage-html            # HTML report in cov/html, opened in the brows
 ## Committing
 - Use `make format` before staging
 
+## Coding guidelines
+- Always use the formatter do not try too hard to get the formatting correct.
+- remove braces {} for one line if statements, as long as there are no else's with multi line scopes.
+- prefer auto when the type is complex, avoid it when being explicit about types.
+- prefer variables with a const qualifier.
+
 ## Future Enhancements
 - Add more CLI options
 - Support for more sorting options
