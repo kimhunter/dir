@@ -45,19 +45,14 @@ string_view ColorManager::get_color(const FileAttributes& file) const { return g
 string_view ColorManager::get_color(const string& name) const
 {
     if (name.ends_with('/'))
-    {
         return ansi::cyan;
-    }
 
-    auto ext_pos = name.rfind('.');
-    if (ext_pos != string::npos)
+    if (const auto ext_pos = name.rfind('.'); ext_pos != string::npos)
     {
-        string ext = name.substr(ext_pos + 1);
+        const string ext = name.substr(ext_pos + 1);
         if (ext == "sh" || ext == "bash" || ext == "zsh" || ext == "c" || ext == "cpp" || ext == "h" || ext == "o"
             || ext == "a" || ext == "bin" || ext == "exe")
-        {
             return ansi::green;
-        }
     }
 
     return ansi::white;
@@ -152,18 +147,15 @@ string OutputFormatter::build_name(const FileAttributes& file, const Config& con
 
     // Only add / suffix if name doesn't already end with /
     if (file.is_directory() && !file.name.ends_with('/'))
-    {
         name += '/';
-    }
 
     if (with_link_target && file.is_symlink())
     {
+        using namespace std::filesystem;
         error_code ec;
-        auto target = std::filesystem::read_symlink(file.dir ? *file.dir / file.name : filesystem::path(file.name), ec);
+        auto target = read_symlink(file.dir ? *file.dir / file.name : path(file.name), ec);
         if (!ec)
-        {
             name += " -> " + target.string();
-        }
     }
 
     return name;
@@ -174,9 +166,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes& file, const Config
     RowFields f;
 
     if (config.show_inode)
-    {
         f.inode = to_string(file.inode);
-    }
 
     if (config.show_long_format)
     {
@@ -206,19 +196,13 @@ string OutputFormatter::render_line(const RowFields& f, const Config& config, co
     string line;
 
     if (config.show_inode)
-    {
         line += std::format("{:>{}} ", f.inode, w.inode);
-    }
 
     if (config.show_long_format)
-    {
         line += std::format("{} {:>{}} {:<{}} {:<{}} {:>{}} {} ", f.perms, f.nlinks, w.nlinks, f.owner, w.owner,
                             f.group, w.group, f.size, w.size, f.date);
-    }
     else
-    {
         line += std::format("{:>{}} ", f.size, w.size);
-    }
 
     line += f.name;
     return line;
@@ -232,9 +216,7 @@ void OutputFormatter::print_file(const FileAttributes& file, const Config& confi
 void OutputFormatter::print_directory(const string& dir_name, const Config& config)
 {
     if (config.show_long_format)
-    {
         println("total {}", "0");
-    }
     println("{}", dir_name);
     println("/");
 }

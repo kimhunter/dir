@@ -22,11 +22,13 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     static const vector<string_view> units{ "B", "KiB", "MiB", "GiB", "TiB", "PiB" };
 
     size_t unit_index = 0;
+    const auto kMaxIndex = units.size() - 1;
     double size_d = static_cast<double>(size);
+    constexpr auto kByteStep = 1024.0;
 
-    while (size_d >= 1024.0 && unit_index < 5)
+    while (size_d >= kByteStep && unit_index < kMaxIndex)
     {
-        size_d /= 1024.0;
+        size_d /= kByteStep;
         ++unit_index;
     }
 

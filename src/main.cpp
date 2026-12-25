@@ -21,7 +21,6 @@ int main(int argc, char* argv[])
 
 #pragma clang unsafe_buffer_usage begin
     const std::span<char*> arg_span(argv, static_cast<std::size_t>(argc));
-
 #pragma clang unsafe_buffer_usage end
 
     // Parse command line arguments

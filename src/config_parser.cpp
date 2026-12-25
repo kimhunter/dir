@@ -1,4 +1,5 @@
 #include "config_parser.hpp"
+
 #include <algorithm>
 #include <format>
 #include <iostream>
@@ -157,7 +158,7 @@ Config ConfigParser::parse(const std::vector<string_view>& args)
         // Short options (combine like ls)
         if (arg.starts_with('-') && arg.size() > 1 && !arg.starts_with("--"))
         {
-            string_view flags = arg.substr(1);
+            const string_view flags = arg.substr(1);
 
             for (char flag : flags)
             {
