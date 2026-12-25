@@ -139,9 +139,6 @@ struct Config
     // Input paths
     std::vector<std::string> paths;
 
-    // Get default config (ls -lah)
-    static Config default_config();
-
     bool has_paths() const noexcept { return !paths.empty(); }
     bool show_details() const noexcept { return show_long_format; }
 };

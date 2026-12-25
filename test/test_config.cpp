@@ -127,7 +127,7 @@ TEST(format_date_short_old_year_shows_year)
 
 TEST(default_config_is_ls_lah)
 {
-    Config c = Config::default_config();
+    Config c{};
     CHECK(c.show_long_format);
     CHECK(c.show_all);
     CHECK(c.show_human_readable);
@@ -142,7 +142,7 @@ TEST(default_config_is_ls_lah)
 
 TEST(config_show_details_follows_long_format)
 {
-    Config c = Config::default_config();
+    Config c{};
     CHECK(c.show_details());
     c.show_long_format = false;
     CHECK(!c.show_details());

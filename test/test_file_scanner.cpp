@@ -103,7 +103,7 @@ TEST(scanner_sort_by_name)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    Config c = Config::default_config();
+    Config c{};
     scanner.sort_files(files, c);
 
     CHECK((names(files) == std::vector<std::string>{ ".", "..", ".hidden", "a.txt", "b.txt", "sub" }));
@@ -121,7 +121,7 @@ TEST(scanner_sort_by_size)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    Config c = Config::default_config();
+    Config c{};
     c.sort_order = Config::SortOrder::Size;
     scanner.sort_files(files, c);
 
@@ -139,7 +139,7 @@ TEST(scanner_scan_paths_directory)
     test::TempDir dir;
     populate(dir);
 
-    Config c = Config::default_config();
+    Config c{};
     c.paths = { dir.path().string() };
 
     FileScanner scanner;
@@ -153,7 +153,7 @@ TEST(scanner_scan_paths_single_file)
     test::TempDir dir;
     populate(dir);
 
-    Config c = Config::default_config();
+    Config c{};
     c.paths = { (dir.path() / "a.txt").string() };
 
     FileScanner scanner;
@@ -169,7 +169,7 @@ TEST(scanner_directory_only_does_not_enumerate)
     test::TempDir dir;
     populate(dir);
 
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     c.paths = { dir.path().string() };
 
@@ -183,7 +183,7 @@ TEST(scanner_directory_only_does_not_enumerate)
 // -d on "." and ".." keeps dir as the entry's own (absolute, normalized) path
 TEST(scanner_directory_only_dot_and_dotdot_use_own_path)
 {
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     c.paths = { ".", ".." };
 
@@ -205,7 +205,7 @@ TEST(scanner_directory_only_dot_and_dotdot_use_own_path)
 // -d with no paths stats "." itself
 TEST(scanner_directory_only_without_paths_uses_cwd)
 {
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
 
     FileScanner scanner;
@@ -220,7 +220,7 @@ TEST(scanner_directory_only_without_paths_uses_cwd)
 // -d on the filesystem root: no filename, so dir is the root itself
 TEST(scanner_directory_only_root_uses_own_path)
 {
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     c.paths = { "/" };
 
@@ -242,11 +242,11 @@ TEST(scanner_scan_paths_without_paths_lists_cwd)
     auto old_cwd = fs::current_path();
     fs::current_path(dir.path());
 
-    Config c = Config::default_config();
+    Config c{};
     FileScanner scanner;
     auto files = scanner.scan_paths(c);
 
-    Config hidden = Config::default_config();
+    Config hidden{};
     hidden.show_all = false;
     auto visible = scanner.scan_paths(hidden);
 
@@ -265,7 +265,7 @@ TEST(scanner_directory_only_without_paths_in_root)
     auto old_cwd = fs::current_path();
     fs::current_path("/");
 
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     FileScanner scanner;
     auto files = scanner.scan_paths(c);
@@ -287,7 +287,7 @@ TEST(scanner_filter_files_keeps_everything_by_default)
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
 
-    Config c = Config::default_config();
+    Config c{};
     auto filtered = scanner.filter_files(files, c);
     CHECK_EQ(names(filtered), names(files));
 }
@@ -301,7 +301,7 @@ TEST(scanner_filter_files_directory_only_drops_non_directories)
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
 
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     auto filtered = scanner.filter_files(files, c);
 
@@ -317,7 +317,7 @@ TEST(scanner_filter_files_directory_only_drops_non_directories)
 TEST(scanner_filter_files_empty_input)
 {
     FileScanner scanner;
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     CHECK(scanner.filter_files({}, c).empty());
 }
@@ -326,7 +326,7 @@ TEST(scanner_missing_path_is_skipped)
 {
     test::TempDir dir;
 
-    Config c = Config::default_config();
+    Config c{};
     c.paths = { (dir.path() / "nope").string() };
 
     FileScanner scanner;
@@ -369,7 +369,7 @@ TEST(scanner_time_sort_uses_selected_date)
     // "x" is oldest by mtime but newest by atime; "y" the reverse
     FileScanner::FileList files = { make("x", 100, 900), make("y", 500, 200) };
 
-    Config c = Config::default_config();
+    Config c{};
     c.sort_order = Config::SortOrder::Time;
 
     c.date_field = DateField::Modified;
@@ -433,7 +433,7 @@ TEST(scanner_reports_symlinks_as_symlinks)
 
 TEST(scanner_stat_of_missing_path_leaves_defaults)
 {
-    Config c = Config::default_config();
+    Config c{};
     c.show_directory_only = true;
     c.paths = { "/definitely/not/here" };
 
@@ -457,7 +457,7 @@ TEST(scanner_directory_only_relative_path_kept_when_cwd_is_gone)
         fs::current_path(dir.path());
         fs::remove(dir.path());
 
-        Config c = Config::default_config();
+        Config c{};
         c.show_directory_only = true;
         c.paths = { "x" };
         FileScanner scanner;
@@ -498,7 +498,7 @@ TEST(scanner_sort_empty_list_is_a_no_op)
 {
     FileScanner scanner;
     FileScanner::FileList files;
-    scanner.sort_files(files, Config::default_config());
+    scanner.sort_files(files, Config{});
     CHECK(files.empty());
 }
 
@@ -515,7 +515,7 @@ static FileAttributes sortable(std::string name, FileType type, std::optional<st
 TEST(scanner_time_sort_falls_back_to_name_when_a_date_is_missing)
 {
     FileScanner scanner;
-    Config c = Config::default_config();
+    Config c{};
     c.sort_order = Config::SortOrder::Time;
 
     FileScanner::FileList files = { sortable("b", FileType::Regular, std::time_t{ 5 }),
@@ -532,7 +532,7 @@ TEST(scanner_time_sort_falls_back_to_name_when_a_date_is_missing)
 TEST(scanner_sort_by_type_orders_by_file_type)
 {
     FileScanner scanner;
-    Config c = Config::default_config();
+    Config c{};
     c.sort_order = Config::SortOrder::Type;
 
     // Extension-based sorting: .cpp < .txt alphabetically, then name within same extension
@@ -550,7 +550,7 @@ TEST(scanner_sort_by_type_orders_by_file_type)
 TEST(scanner_sort_none_keeps_every_entry)
 {
     FileScanner scanner;
-    Config c = Config::default_config();
+    Config c{};
     c.sort_order = Config::SortOrder::None;
 
     FileScanner::FileList files = { sortable("b", FileType::Regular, std::nullopt),

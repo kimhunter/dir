@@ -7,6 +7,7 @@
 // Checks are non-fatal: a failing check is reported and the test continues.
 // Tests self-register; test_main.cpp provides main() and runs them all.
 
+#include <atomic>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -18,11 +19,9 @@
 #include <type_traits>
 #include <unistd.h>
 #include <vector>
-#include <atomic>
 
 namespace test
 {
-
 
 struct TestCase
 {

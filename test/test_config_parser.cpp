@@ -159,7 +159,7 @@ TEST(parser_flags_apply_in_order)
 // Accepted for ls compatibility but change nothing
 TEST(parser_compatibility_flags_are_ignored)
 {
-    const Config defaults = Config::default_config();
+    const Config defaults{};
     for (const char *flag : { "-C", "-1", "-b", "-B", "-p", "-L", "-H", "-k", "-Z", "-CbBpLHk1Z" })
     {
         Config c = Args{ flag }.parse();

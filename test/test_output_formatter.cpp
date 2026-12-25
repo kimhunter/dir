@@ -41,7 +41,7 @@ static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inod
 
 static Config plain_config()
 {
-    Config c = Config::default_config();
+    Config c{};
     c.use_colors = false;
     c.show_inode = true;     // most tests exercise the inode column
     c.show_long_date = true; // fixed-width, locale-independent date
@@ -278,7 +278,7 @@ TEST(formatter_short_end_to_end_with_A_and_sorting)
 
 TEST(formatter_no_inode_column_by_default)
 {
-    Config c = Config::default_config();
+    Config c{};
     c.use_colors = false;
     c.show_long_date = true;
     auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);

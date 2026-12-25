@@ -36,7 +36,7 @@ std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::stri
 
 Config ConfigParser::parse(const std::vector<string_view> &args)
 {
-    Config config = Config::default_config();
+    Config config{};
 
     bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just human-readable sizes
 

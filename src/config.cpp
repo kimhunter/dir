@@ -8,24 +8,6 @@ using namespace std;
 namespace dir
 {
 
-Config Config::default_config()
-{
-    Config c;
-    c.show_long_format = true;
-    c.show_all = true;
-    c.show_classified = true;
-    c.show_group = true;
-    c.show_human_readable = true;
-    c.show_inode = false;
-    c.show_long_date = false;
-    c.show_directory_only = false;
-    c.show_total_size = true;
-    c.sort_order = SortOrder::Name;
-    c.reverse_sort = false;
-    c.use_colors = true;
-    return c;
-}
-
 namespace detail
 {
 
