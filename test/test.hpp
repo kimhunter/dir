@@ -18,9 +18,11 @@
 #include <type_traits>
 #include <unistd.h>
 #include <vector>
+#include <atomic>
 
 namespace test
 {
+
 
 struct TestCase
 {
@@ -36,9 +38,9 @@ inline std::vector<TestCase> &registry()
 }
 
 // Failures recorded since the current test started
-inline int &current_failures()
+inline std::atomic_int &current_failures()
 {
-    static int n = 0;
+    static std::atomic_int n(0);
     return n;
 }
 

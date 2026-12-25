@@ -93,17 +93,21 @@ Default is `ls -lah`:
 - JSON is hand-written, no third-party library. Tests use `to_json` and compare exact strings (use epoch 0 for dates to stay timezone independent)
 
 ## Build & Run
+Always use -j5 with make as it now takes a while to compile.
 ```bash
 cd /Users/kim/src/dir
-make
+make -j5
 ./dir
 ./dir /path/to/dir
 ./dir --help
 ```
 ## Testing
+
+Tests should be run after every change.
+
 ```bash
-make test                    # builds test_runner from test/*.cpp + src objects (minus main.o), runs it
-make test FILTER=formatter   # run only tests whose name contains "formatter"
+make -j5 test                    # builds test_runner from test/*.cpp + src objects (minus main.o), runs it
+make -j5 test FILTER=formatter   # run only tests whose name contains "formatter"
 ```
 - No third-party framework; `test/test.hpp` is a small roll-your-own one. Add a `TEST(name) { CHECK_EQ(a, b); }` to any `test/test_*.cpp` (new files are picked up automatically).
 - Tests link the same `src/*.o` objects as `dir`, so `src/main.cpp` must keep `main()` and nothing else testable.
@@ -112,9 +116,9 @@ make test FILTER=formatter   # run only tests whose name contains "formatter"
 
 ### Coverage
 ```bash
-make coverage                 # llvm-cov terminal report for src/ (main.cpp excluded)
-make coverage FILTER=json     # coverage from a subset of tests
-make coverage-html            # HTML report in cov/html, opened in the browser (NO_OPEN=1 to skip)
+make -j5 coverage                 # llvm-cov terminal report for src/ (main.cpp excluded)
+make -j5 coverage FILTER=json     # coverage from a subset of tests
+make -j5 coverage-html            # HTML report in cov/html, opened in the browser (NO_OPEN=1 to skip)
 ```
 - Built in a separate `cov/` tree (`-O0`, `-fprofile-instr-generate -fcoverage-mapping`), so `dir` and `test_runner` stay uninstrumented. `cov/` is git-ignored and removed by `make clean`.
 - `NO_COVERAGE` (config.hpp, trailing: `void f() NO_COVERAGE`) leaves a function out of instrumentation; use it only for code that just prints (`print_usage`, `print_error`, `JsonFormatter::format`). `main.cpp` and `terminal.hpp` (needs a real tty) are excluded by file in the Makefile (`COV_IGNORE`).

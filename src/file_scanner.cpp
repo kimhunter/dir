@@ -204,7 +204,17 @@ void FileScanner::sort_files(FileList &files, const Config &config) const
     if (files.empty())
         return;
 
-    auto compare = [&config](const FileAttributes &a, const FileAttributes &b)
+    auto get_extension = [](const string &name) -> string
+    {
+        size_t dot = name.rfind('.');
+        if (dot == string::npos || dot == name.size() - 1)
+        {
+            return {};
+        }
+        return name.substr(dot);
+    };
+
+    auto compare = [&config, &get_extension](const FileAttributes &a, const FileAttributes &b)
     {
         switch (config.sort_order)
         {
@@ -223,7 +233,29 @@ void FileScanner::sort_files(FileList &files, const Config &config) const
             }
                 return a.name.compare(b.name) < 0;
             case Config::SortOrder::Type:
-                return static_cast<int>(a.type) < static_cast<int>(b.type);
+            {
+                // Sort by file extension (case-insensitive), then by name
+                auto ext_a = get_extension(a.name);
+                auto ext_b = get_extension(b.name);
+                // Case-insensitive comparison, shorter extension comes first
+                size_t min_len = min(ext_a.size(), ext_b.size());
+                for (size_t i = 0; i < min_len; ++i)
+                {
+                    char ca = tolower(ext_a[i]);
+                    char cb = tolower(ext_b[i]);
+                    if (ca != cb)
+                    {
+                        return ca < cb;
+                    }
+                }
+                // If one extension is shorter, it comes first
+                if (ext_a.size() != ext_b.size())
+                {
+                    return ext_a.size() < ext_b.size();
+                }
+                // Extensions equal, fall back to name
+                return a.name.compare(b.name) < 0;
+            }
             default:
                 return false;
         }

@@ -12,6 +12,28 @@ using namespace std;
 namespace dir
 {
 
+// Parse --sort=VALUE and return the SortOrder, or nullopt for invalid values
+std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::string_view &value)
+{
+    if (value == "name")
+    {
+        return Config::SortOrder::Name;
+    }
+    else if (value == "size")
+    {
+        return Config::SortOrder::Size;
+    }
+    else if (value == "time")
+    {
+        return Config::SortOrder::Time;
+    }
+    else if (value == "extension")
+    {
+        return Config::SortOrder::Type;
+    }
+    return {};
+}
+
 Config ConfigParser::parse(const std::vector<string_view> &args)
 {
     Config config = Config::default_config();
@@ -117,30 +139,17 @@ Config ConfigParser::parse(const std::vector<string_view> &args)
             continue;
         }
 
-        if (arg == "--sort=name")
+        if (arg.starts_with("--sort="))
         {
-            config.sort_order = Config::SortOrder::Name;
-            ++i;
-            continue;
-        }
-
-        if (arg == "--sort=size")
-        {
-            config.sort_order = Config::SortOrder::Size;
-            ++i;
-            continue;
-        }
-
-        if (arg == "--sort=time")
-        {
-            config.sort_order = Config::SortOrder::Time;
-            ++i;
-            continue;
-        }
-
-        if (arg == "--sort=extension")
-        {
-            config.sort_order = Config::SortOrder::Type;
+            string_view value = arg.substr(7);
+            if (auto order = parse_sort_option(value))
+            {
+                config.sort_order = *order;
+            }
+            else
+            {
+                cerr << "dir: invalid --sort value '" << value << "' (expected name, size, time, or extension)\n";
+            }
             ++i;
             continue;
         }

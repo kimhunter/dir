@@ -535,12 +535,15 @@ TEST(scanner_sort_by_type_orders_by_file_type)
     Config c = Config::default_config();
     c.sort_order = Config::SortOrder::Type;
 
-    FileScanner::FileList files = { sortable("sym", FileType::Symlink, std::nullopt),
-                                    sortable("dir", FileType::Directory, std::nullopt),
-                                    sortable("file", FileType::Regular, std::nullopt) };
+    // Extension-based sorting: .cpp < .txt alphabetically, then name within same extension
+    FileScanner::FileList files = { sortable("b.txt", FileType::Regular, std::nullopt),
+                                    sortable("a.txt", FileType::Regular, std::nullopt),
+                                    sortable("c.cpp", FileType::Regular, std::nullopt) };
     scanner.sort_files(files, c);
-    for (size_t i = 1; i < files.size(); ++i)
-        CHECK(static_cast<int>(files.at(i - 1).type) <= static_cast<int>(files.at(i).type));
+    // .cpp comes before .txt, then alphabetical by name
+    CHECK(files[0].name == "c.cpp");
+    CHECK(files[1].name == "a.txt");
+    CHECK(files[2].name == "b.txt");
 }
 
 // -f: no sorting, the entries are all kept
