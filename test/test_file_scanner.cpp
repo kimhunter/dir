@@ -431,6 +431,25 @@ TEST(scanner_reports_symlinks_as_symlinks)
     CHECK(link->is_symlink());
 }
 
+// ls -l shows the link's own size (st_size from lstat), not the target's
+TEST(scanner_symlink_size_is_the_link_not_the_target)
+{
+    test::TempDir dir;
+    dir.write("real", std::string(1000, 'x'));
+    std::filesystem::create_symlink("real", dir.path() / "link");
+
+    FileScanner scanner;
+    auto files = scanner.scan_directory(dir.path(), true);
+    const auto *link = find(files, "link");
+    CHECK(link != nullptr);
+    if (!link)
+        return;
+
+    struct stat st{};
+    CHECK(::lstat((dir.path() / "link").c_str(), &st) == 0);
+    CHECK_EQ(link->size, static_cast<uintmax_t>(st.st_size)); // length of "real", not 1000
+}
+
 TEST(scanner_stat_of_missing_path_leaves_defaults)
 {
     Config c{};
@@ -545,6 +564,14 @@ TEST(scanner_sort_by_type_orders_by_file_type)
     CHECK(files[0].name == "c.cpp");
     CHECK(files[1].name == "a.txt");
     CHECK(files[2].name == "b.txt");
+
+    // Names with no extension (or only a trailing dot) sort first, by name
+    FileScanner::FileList dotted = { sortable("b.txt", FileType::Regular, std::nullopt),
+                                     sortable("Makefile", FileType::Regular, std::nullopt),
+                                     sortable("trailing.", FileType::Regular, std::nullopt),
+                                     sortable("a.txt", FileType::Regular, std::nullopt) };
+    scanner.sort_files(dotted, c);
+    CHECK_EQ(names(dotted), (std::vector<std::string>{ "Makefile", "trailing.", "a.txt", "b.txt" }));
 }
 
 // -f: no sorting, the entries are all kept

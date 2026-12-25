@@ -53,14 +53,16 @@ void fill_from_stat(FileAttributes &attr, const fs::path &path)
     attr.type = detail::classify_file(status);
     attr.permissions = detail::get_permissions(status.permissions());
 
-    if (attr.type == FileType::Directory)
-    {
-        attr.size = static_cast<std::uintmax_t>(st.st_size);
-    }
-    else
+    if (attr.type == FileType::Regular)
     {
         const auto size = fs::file_size(path, ec);
         attr.size = ec ? 0 : size;
+    }
+    else
+    {
+        // Directories and symlinks report their own st_size (ls -l semantics):
+        // fs::file_size would follow a symlink to its target's size
+        attr.size = static_cast<std::uintmax_t>(st.st_size);
     }
 
     attr.nlinks = st.st_nlink;
