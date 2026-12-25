@@ -6,23 +6,22 @@
 #include <algorithm>
 #include <iostream>
 #include <memory>
+
+#include <print>
 #include <string_view>
 #include <vector>
-
 using namespace std;
 
 int main(int argc, char *argv[])
 {
+#if 0
+    // Configuration validations
+    println("is_tty = {}", dir::is_tty());
+#endif
 
-    const vector<string_view> args = [argv, argc]
-    {
-        vector<string_view> a;
-        for (int i = 1; i < argc; i++)
-        {
-            a.emplace_back(argv[i]);
-        }
-        return a;
-    }();
+#pragma clang unsafe_buffer_usage begin
+    const std::span<char *> args(argv, static_cast<std::size_t>(argc));
+#pragma clang unsafe_buffer_usage end
 
     // Parse command line arguments
     //    const vector<string_view> args(argv + 1, argv + argc);

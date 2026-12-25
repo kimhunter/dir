@@ -12,7 +12,7 @@ using namespace std;
 namespace dir
 {
 
-Config ConfigParser::parse(span<const string_view> args)
+Config ConfigParser::parse(std::span<char *> args)
 {
     Config config = Config::default_config();
 

@@ -8,13 +8,6 @@
 #include <string_view>
 #include <termios.h>
 #include <unistd.h>
-
-namespace dir
-{
-
-// True when fd refers to an interactive terminal (not a pipe or file).
-inline bool is_tty(int fd) noexcept { return ::isatty(fd) == 1; }
-
 struct Guard
 {
     const int fd;
@@ -25,6 +18,16 @@ struct Guard
             ::close(fd);
     }
 };
+
+namespace dir
+{
+
+// True when fd refers to an interactive terminal (not a pipe or file).
+inline bool is_tty(int fd = STDOUT_FILENO) noexcept
+{
+    static const auto sTTYAvailable = static_cast<bool>(Guard{ ::open("/dev/tty", O_RDWR) });
+    return sTTYAvailable && isatty(fd) == 1;
+}
 
 // RAII raw-mode terminal guard. Opens /dev/tty for both reading keys and
 // writing UI. All interactive output should go through this object so that
