@@ -13,7 +13,8 @@ namespace detail
 
 // Formats a byte count with binary (IEC) units: each step up is a factor of 1024, not 1000.
 //   KiB = kibibyte = 1024 B      MiB = mebibyte = 1024 KiB     GiB = gibibyte = 1024 MiB
-//   TiB = tebibyte = 1024 GiB    PiB = pebibyte = 1024 TiB (the largest unit; bigger sizes stay in PiB)
+//   TiB = tebibyte = 1024 GiB    PiB = pebibyte = 1024 TiB (the largest unit; bigger sizes stay in
+//   PiB)
 // The decimal (SI) units kB/MB/GB step by 1000, so 1 MB = 1,000,000 B but 1 MiB = 1,048,576 B.
 // Integer output rounds to the nearest whole unit; `show_float` keeps the fraction.
 std::string human_readable_size(uintmax_t size, bool show_float)
@@ -43,7 +44,7 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     return oss.str();
 }
 
-std::string format_date(const optional<time_t> &opt_time, bool long_date)
+std::string format_date(const optional<time_t>& opt_time, bool long_date)
 {
     if (!opt_time.has_value())
     {
@@ -81,7 +82,7 @@ std::string format_date(const optional<time_t> &opt_time, bool long_date)
     }
 }
 
-FileType classify_file(const filesystem::file_status &status)
+FileType classify_file(const filesystem::file_status& status)
 {
     switch (status.type())
     {
@@ -104,7 +105,7 @@ FileType classify_file(const filesystem::file_status &status)
     }
 }
 
-PermissionFlags get_permissions(const filesystem::perms &p)
+PermissionFlags get_permissions(const filesystem::perms& p)
 {
     PermissionFlags flags{};
 
@@ -124,7 +125,7 @@ PermissionFlags get_permissions(const filesystem::perms &p)
     return flags;
 }
 
-string permission_string(FileType type, const PermissionFlags &p)
+string permission_string(FileType type, const PermissionFlags& p)
 {
     // Execute slot: x/- normally; s/S (setuid, setgid) or t/T (sticky) when the special bit is set.
     // Lowercase means the execute bit is also set.
@@ -171,14 +172,14 @@ string file_type_char(FileType type)
     }
 }
 
-void append_full_path(string &out, const FileAttributes &file)
+void append_full_path(string& out, const FileAttributes& file)
 {
     if (!file.dir)
     {
         out += file.name;
         return;
     }
-    const string &d = file.dir->native();
+    const string& d = file.dir->native();
     out += d;
     if (file.name == "." || file.name == ".." || file.name == "/")
         return;

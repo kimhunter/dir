@@ -13,7 +13,7 @@ namespace dir
 {
 
 // Parse --sort=VALUE and return the SortOrder, or nullopt for invalid values
-std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::string_view &value)
+std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::string_view& value)
 {
     if (value == "name")
         return Config::SortOrder::Name;
@@ -26,18 +26,19 @@ std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::stri
     return {};
 }
 
-Config ConfigParser::parse(const std::vector<string_view> &args)
+Config ConfigParser::parse(const std::vector<string_view>& args)
 {
     Config config{};
 
-    bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just human-readable sizes
+    bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just
+                         // human-readable sizes
 
     bool options_done = false; // after "--" everything is a path, even if it looks like an option
 
     size_t i = 0;
     while (i < args.size())
     {
-        const auto &arg = args[i];
+        const auto& arg = args[i];
 
         if (options_done)
         {
@@ -268,7 +269,7 @@ Config ConfigParser::parse(const std::vector<string_view> &args)
 }
 
 // Excluded from llvm-cov: pure help text, nothing to assert on
-void ConfigParser::print_usage(const char *program_name) NO_COVERAGE
+void ConfigParser::print_usage(const char* program_name) NO_COVERAGE
 {
     cout << "Usage: " << program_name << " [OPTION]... [FILE]...\n";
     cout << "List directory contents in long format (ls -lah) by default.\n\n";
@@ -288,10 +289,13 @@ void ConfigParser::print_usage(const char *program_name) NO_COVERAGE
     cout << "  -S          sort by size\n";
     cout << "  -t          sort by modification time\n";
     cout << "  -x          sort by extension\n";
-    cout << "  --date=WHEN which time to show and sort by: c (created), m (modified, default), a (accessed)\n";
+    cout << "  --date=WHEN which time to show and sort by: c (created), m (modified, default), a "
+            "(accessed)\n";
     cout << "  --long-date show full ISO8601 dates\n";
-    cout << "  --short     print only names, one per line (honours -F, -A, -d, sorting and colors)\n";
-    cout << "  --json      pretty-printed JSON output (raw sizes, UTC ISO8601 dates plus *_unix_ms)\n";
+    cout << "  --short     print only names, one per line (honours -F, -A, -d, sorting and "
+            "colors)\n";
+    cout << "  --json      pretty-printed JSON output (raw sizes, UTC ISO8601 dates plus "
+            "*_unix_ms)\n";
     cout << "  --float     show floating point sizes\n";
     cout << "  --no-group  don't show group\n";
     cout << "  --no-color  disable color output\n";

@@ -16,8 +16,8 @@ static FileAttributes entry(std::string name, FileType type = FileType::Regular)
     f.gid = 20;
     f.owner_name = std::make_shared<const std::string>("kim");
     f.group_name = std::make_shared<const std::string>("staff");
-    f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
-                                            fs::perms::others_read);
+    f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read
+                                            | fs::perms::others_read);
     f.modify_time = std::time_t{ 0 };
     f.dir = std::make_shared<const fs::path>("/tmp/x");
     return f;
@@ -108,8 +108,8 @@ TEST(json_unix_ms_twin_matches_iso_date)
     auto f = entry("a");
     f.modify_time = std::time_t{ 1577934245 }; // 2020-01-02T03:04:05Z
     auto doc = JsonFormatter::to_json({ f });
-    CHECK(doc.find("\"modified\": \"2020-01-02T03:04:05Z\",\n    \"modified_unix_ms\": 1577934245000,") !=
-          std::string::npos);
+    CHECK(doc.find("\"modified\": \"2020-01-02T03:04:05Z\",\n    \"modified_unix_ms\": 1577934245000,")
+          != std::string::npos);
 }
 
 TEST(json_unix_ms_handles_pre_epoch)
@@ -120,7 +120,7 @@ TEST(json_unix_ms_handles_pre_epoch)
     CHECK(doc.find("\"modified_unix_ms\": -86400000") != std::string::npos);
 }
 
-static bool has_name(const std::string &doc, const std::string &escaped)
+static bool has_name(const std::string& doc, const std::string& escaped)
 {
     return doc.find("\"name\": \"" + escaped + "\"") != std::string::npos;
 }
@@ -138,7 +138,7 @@ TEST(json_keeps_boundary_utf8_sequences)
 
     auto doc = JsonFormatter::to_json({ entry(two), entry(three), entry(three_min), entry(three_max_before_surrogates),
                                         entry(four), entry(four_min), entry(four_max) });
-    for (const auto &s : { two, three, three_min, three_max_before_surrogates, four, four_min, four_max })
+    for (const auto& s : { two, three, three_min, three_max_before_surrogates, four, four_min, four_max })
     {
         CHECK(has_name(doc, s));
     }
@@ -180,7 +180,7 @@ TEST(json_type_names)
     struct Case
     {
         FileType type;
-        const char *name;
+        const char* name;
     };
     const Case cases[] = {
         { FileType::Regular, "file" },
@@ -192,7 +192,7 @@ TEST(json_type_names)
         { FileType::CharDevice, "char_device" },
         { FileType::Unknown, "unknown" },
     };
-    for (const auto &c : cases)
+    for (const auto& c : cases)
     {
         auto doc = JsonFormatter::to_json({ entry("x", c.type) });
         CHECK(doc.find(std::string("\"type\": \"") + c.name + "\"") != std::string::npos);

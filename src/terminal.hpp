@@ -58,14 +58,14 @@ class Terminal
 
     ~Terminal() noexcept { ::tcsetattr(tty_fd_, TCSAFLUSH, &saved_); }
 
-    Terminal(const Terminal &) = delete;
-    Terminal &operator=(const Terminal &) = delete;
+    Terminal(const Terminal&) = delete;
+    Terminal& operator=(const Terminal&) = delete;
 
     int fd() const noexcept { return tty_fd_; }
 
     void write(std::string_view s) const
     {
-        const char *p = s.data();
+        const char* p = s.data();
         std::size_t remaining = s.size();
         while (remaining > 0)
         {
@@ -79,12 +79,12 @@ class Terminal
         }
     }
 
-    template <typename... Args> void print(std::format_string<Args...> fmt, Args &&...args)
+    template <typename... Args> void print(std::format_string<Args...> fmt, Args&&... args)
     {
         write(std::format(fmt, std::forward<Args...>(args)...));
     }
 
-    template <typename... Args> void println(std::format_string<Args...> fmt, Args &&...args)
+    template <typename... Args> void println(std::format_string<Args...> fmt, Args&&... args)
     {
         print(fmt, std::forward<Args...>(args)...);
         write("\n");

@@ -168,7 +168,7 @@ TEST(parser_flags_apply_in_order)
 TEST(parser_compatibility_flags_are_ignored)
 {
     const Config defaults{};
-    for (const char *flag : { "-C", "-1", "-b", "-B", "-p", "-L", "-H", "-k", "-Z", "-CbBpLHk1Z" })
+    for (const char* flag : { "-C", "-1", "-b", "-B", "-p", "-L", "-H", "-k", "-Z", "-CbBpLHk1Z" })
     {
         Config c = Args{ flag }.parse();
         CHECK_EQ(c.show_long_format, defaults.show_long_format);

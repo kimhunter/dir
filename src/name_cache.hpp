@@ -49,7 +49,7 @@ template <Hashable Key, typename Getter> class NameCache
 };
 
 // Builds a NameCache for Key with the getter's type deduced.
-template <typename Key, typename Getter> auto make_name_cache(Getter &&getter)
+template <typename Key, typename Getter> auto make_name_cache(Getter&& getter)
 {
     return NameCache<Key, std::remove_cvref_t<Getter>>(std::forward<Getter>(getter));
 }

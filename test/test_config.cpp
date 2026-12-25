@@ -177,7 +177,7 @@ TEST(classify_file_covers_every_type)
     CHECK_EQ(detail::classify_file(fs::file_status(ft::not_found)), FileType::Unknown);
 }
 
-static std::string full_path(const char *dir, const char *name)
+static std::string full_path(const char* dir, const char* name)
 {
     FileAttributes f;
     f.name = name;

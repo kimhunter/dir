@@ -12,7 +12,7 @@
 #include <vector>
 using namespace std;
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
 #if 0
     // Configuration validations
@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
 #endif
 
 #pragma clang unsafe_buffer_usage begin
-    const std::span<char *> arg_span(argv, static_cast<std::size_t>(argc));
+    const std::span<char*> arg_span(argv, static_cast<std::size_t>(argc));
 
 #pragma clang unsafe_buffer_usage end
 

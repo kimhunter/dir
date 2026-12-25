@@ -6,24 +6,24 @@
 using namespace dir;
 namespace fs = std::filesystem;
 
-static std::vector<std::string> names(const FileScanner::FileList &files)
+static std::vector<std::string> names(const FileScanner::FileList& files)
 {
     std::vector<std::string> out;
-    for (const auto &f : files)
+    for (const auto& f : files)
     {
         out.push_back(f.name);
     }
     return out;
 }
 
-static const FileAttributes *find(const FileScanner::FileList &files, const std::string &name)
+static const FileAttributes* find(const FileScanner::FileList& files, const std::string& name)
 {
-    auto it = std::find_if(files.begin(), files.end(), [&](const FileAttributes &f) { return f.name == name; });
+    auto it = std::find_if(files.begin(), files.end(), [&](const FileAttributes& f) { return f.name == name; });
     return it == files.end() ? nullptr : &*it;
 }
 
 // Fixture: a.txt (5 bytes), b.txt (10 bytes, 0755), .hidden, sub/
-static void populate(const test::TempDir &dir)
+static void populate(const test::TempDir& dir)
 {
     dir.write("a.txt", "12345");
     auto b = dir.write("b.txt", "0123456789");
@@ -69,9 +69,9 @@ TEST(scanner_fills_attributes)
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
 
-    const auto *a = find(files, "a.txt");
-    const auto *b = find(files, "b.txt");
-    const auto *sub = find(files, "sub");
+    const auto* a = find(files, "a.txt");
+    const auto* b = find(files, "b.txt");
+    const auto* sub = find(files, "sub");
     CHECK(a != nullptr && b != nullptr && sub != nullptr);
     if (!a || !b || !sub)
         return;
@@ -125,10 +125,10 @@ TEST(scanner_sort_by_size)
     c.sort_order = Config::SortOrder::Size;
     scanner.sort_files(files, c);
 
-    auto pos = [&](const std::string &name)
+    auto pos = [&](const std::string& name)
     {
-        return std::find_if(files.begin(), files.end(), [&](const FileAttributes &f) { return f.name == name; }) -
-               files.begin();
+        return std::find_if(files.begin(), files.end(), [&](const FileAttributes& f) { return f.name == name; })
+               - files.begin();
     };
     CHECK(pos(".hidden") < pos("a.txt")); // 1 byte < 5 bytes
     CHECK(pos("a.txt") < pos("b.txt"));   // 5 bytes < 10 bytes
@@ -306,7 +306,7 @@ TEST(scanner_filter_files_directory_only_drops_non_directories)
     auto filtered = scanner.filter_files(files, c);
 
     CHECK(!filtered.empty());
-    for (const auto &f : filtered)
+    for (const auto& f : filtered)
         CHECK(f.is_directory());
     CHECK(find(filtered, "sub") != nullptr);
     CHECK(find(filtered, "a.txt") == nullptr);
@@ -340,7 +340,7 @@ TEST(scanner_fills_all_timestamps)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    const auto *a = find(files, "a.txt");
+    const auto* a = find(files, "a.txt");
     CHECK(a != nullptr);
     if (!a)
         return;
@@ -388,10 +388,10 @@ TEST(scanner_entries_share_dir_and_dotdot_gets_parent)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    const auto *a = find(files, "a.txt");
-    const auto *b = find(files, "b.txt");
-    const auto *dot = find(files, ".");
-    const auto *dotdot = find(files, "..");
+    const auto* a = find(files, "a.txt");
+    const auto* b = find(files, "b.txt");
+    const auto* dot = find(files, ".");
+    const auto* dotdot = find(files, "..");
     CHECK(a && b && dot && dotdot);
 
     CHECK(a->dir == b->dir);   // one shared allocation per listing
@@ -426,7 +426,7 @@ TEST(scanner_reports_symlinks_as_symlinks)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    const auto *link = find(files, "link");
+    const auto* link = find(files, "link");
     CHECK(link != nullptr);
     CHECK(link->is_symlink());
 }
@@ -440,7 +440,7 @@ TEST(scanner_symlink_size_is_the_link_not_the_target)
 
     FileScanner scanner;
     auto files = scanner.scan_directory(dir.path(), true);
-    const auto *link = find(files, "link");
+    const auto* link = find(files, "link");
     CHECK(link != nullptr);
     if (!link)
         return;
@@ -466,7 +466,8 @@ TEST(scanner_stat_of_missing_path_leaves_defaults)
     CHECK(files.at(0).owner_name == nullptr);
 }
 
-// If the current directory no longer exists a relative path can't be made absolute, so it is kept as is
+// If the current directory no longer exists a relative path can't be made absolute, so it is kept
+// as is
 TEST(scanner_directory_only_relative_path_kept_when_cwd_is_gone)
 {
     auto old_cwd = fs::current_path();

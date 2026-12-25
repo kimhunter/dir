@@ -25,12 +25,12 @@ namespace dir
 // Look up the owner and group names for attr.uid / attr.gid (left unset when unknown).
 // The caches are function-local statics: they live for the whole run, so a
 // listing of 100s of files hits getpwuid/getgrgid at most once per id.
-void detail::resolve_owner_and_group(FileAttributes &attr)
+void detail::resolve_owner_and_group(FileAttributes& attr)
 {
     static auto owner_cache = detail::make_name_cache<uid_t>(
         [](uid_t uid) -> std::optional<std::string>
         {
-            if (const auto *pw = ::getpwuid(uid))
+            if (const auto* pw = ::getpwuid(uid))
                 return std::string{ pw->pw_name };
             return std::nullopt;
         });
@@ -38,7 +38,7 @@ void detail::resolve_owner_and_group(FileAttributes &attr)
     static auto group_cache = detail::make_name_cache<gid_t>(
         [](gid_t gid) -> std::optional<std::string>
         {
-            if (const auto *gr = ::getgrgid(gid))
+            if (const auto* gr = ::getgrgid(gid))
                 return std::string{ gr->gr_name };
             return std::nullopt;
         });
@@ -54,7 +54,7 @@ namespace
 using SharedPath = std::shared_ptr<const fs::path>;
 
 // Populate attr from lstat (left untouched when the path can't be stat'ed)
-void fill_from_stat(FileAttributes &attr, const fs::path &path)
+void fill_from_stat(FileAttributes& attr, const fs::path& path)
 {
     struct stat st{};
     if (::lstat(path.c_str(), &st) != 0)
@@ -94,7 +94,7 @@ void fill_from_stat(FileAttributes &attr, const fs::path &path)
 }
 
 // Absolute, normalized path without a trailing slash (symlinks are not resolved)
-fs::path make_absolute(const fs::path &p)
+fs::path make_absolute(const fs::path& p)
 {
     std::error_code ec;
     auto abs = fs::absolute(p, ec).lexically_normal();
@@ -105,7 +105,7 @@ fs::path make_absolute(const fs::path &p)
     return abs;
 }
 
-FileAttributes make_entry(std::string name, const fs::path &path, SharedPath parent)
+FileAttributes make_entry(std::string name, const fs::path& path, SharedPath parent)
 {
     FileAttributes attr;
     attr.name = std::move(name);
@@ -115,7 +115,7 @@ FileAttributes make_entry(std::string name, const fs::path &path, SharedPath par
 }
 
 // Entry for a path named on the command line (a file, or the target of -d)
-FileAttributes make_named_entry(const fs::path &path)
+FileAttributes make_named_entry(const fs::path& path)
 {
     const auto full = make_absolute(path);
 
@@ -139,7 +139,7 @@ std::string_view get_extension(std::string_view name)
 }
 
 // Order by extension (case-insensitive), then by name
-bool extension_less(const FileAttributes &a, const FileAttributes &b)
+bool extension_less(const FileAttributes& a, const FileAttributes& b)
 {
     const auto ext_a = get_extension(a.name);
     const auto ext_b = get_extension(b.name);
@@ -150,12 +150,12 @@ bool extension_less(const FileAttributes &a, const FileAttributes &b)
 }
 } // namespace
 
-FileScanner::FileList FileScanner::scan_directory(const fs::path &dir_path, bool show_all, bool show_dot_entries)
+FileScanner::FileList FileScanner::scan_directory(const fs::path& dir_path, bool show_all, bool show_dot_entries)
 {
     FileList files;
     const auto dir_abs = std::make_shared<const fs::path>(make_absolute(dir_path));
 
-    for (const auto &entry : fs::directory_iterator{ dir_path, fs::directory_options::skip_permission_denied })
+    for (const auto& entry : fs::directory_iterator{ dir_path, fs::directory_options::skip_permission_denied })
     {
         auto name = entry.path().filename().string();
         if (show_all || !name.starts_with('.'))
@@ -172,11 +172,11 @@ FileScanner::FileList FileScanner::scan_directory(const fs::path &dir_path, bool
     return files;
 }
 
-FileScanner::FileList FileScanner::scan_paths(const Config &config)
+FileScanner::FileList FileScanner::scan_paths(const Config& config)
 {
     FileList all_files;
 
-    auto add_path = [&](const fs::path &path)
+    auto add_path = [&](const fs::path& path)
     {
         if (config.show_directory_only)
         {
@@ -202,7 +202,7 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
     return all_files;
 }
 
-void FileScanner::sort_files(FileList &files, const Config &config) const
+void FileScanner::sort_files(FileList& files, const Config& config) const
 {
     switch (config.sort_order)
     {
@@ -211,7 +211,7 @@ void FileScanner::sort_files(FileList &files, const Config &config) const
             break;
         case Config::SortOrder::Time:
             // Entries without a date come first; ties are ordered by name
-            std::ranges::sort(files, {}, [field = config.date_field](const FileAttributes &f)
+            std::ranges::sort(files, {}, [field = config.date_field](const FileAttributes& f)
                               { return std::tuple{ f.date(field), std::string_view{ f.name } }; });
             break;
         case Config::SortOrder::Type:
@@ -227,13 +227,13 @@ void FileScanner::sort_files(FileList &files, const Config &config) const
         std::ranges::reverse(files);
 }
 
-FileScanner::FileList FileScanner::filter_files(const FileList &files, const Config &config) const
+FileScanner::FileList FileScanner::filter_files(const FileList& files, const Config& config) const
 {
     if (!config.show_directory_only)
         return files;
 
-    return files | std::views::filter([](const FileAttributes &f) { return f.is_directory(); }) |
-           std::ranges::to<FileList>();
+    return files | std::views::filter([](const FileAttributes& f) { return f.is_directory(); })
+           | std::ranges::to<FileList>();
 }
 
 } // namespace dir

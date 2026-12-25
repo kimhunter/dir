@@ -30,14 +30,14 @@ struct TestCase
     std::function<void()> fn;
 };
 
-inline std::vector<TestCase> &registry()
+inline std::vector<TestCase>& registry()
 {
     static std::vector<TestCase> tests;
     return tests;
 }
 
 // Failures recorded since the current test started
-inline std::atomic_int &current_failures()
+inline std::atomic_int& current_failures()
 {
     static std::atomic_int n(0);
     return n;
@@ -45,15 +45,15 @@ inline std::atomic_int &current_failures()
 
 struct Registrar
 {
-    Registrar(const char *name, void (*fn)(), std::source_location loc = std::source_location::current())
+    Registrar(const char* name, void (*fn)(), std::source_location loc = std::source_location::current())
     {
         registry().push_back({ name, loc, fn });
     }
 };
 
-template <typename T> std::string show(const T &value)
+template <typename T> std::string show(const T& value)
 {
-    if constexpr (requires(std::ostream &os) { os << value; })
+    if constexpr (requires(std::ostream& os) { os << value; })
     {
         std::ostringstream oss;
         oss << value;
@@ -69,20 +69,20 @@ template <typename T> std::string show(const T &value)
     }
 }
 
-inline void report_failure(const std::string &message, std::source_location loc = std::source_location::current())
+inline void report_failure(const std::string& message, std::source_location loc = std::source_location::current())
 {
     ++current_failures();
     std::cerr << "    " << loc.file_name() << ":" << loc.line() << ": " << message << "\n";
 }
 
 template <typename A, typename B>
-void check_eq(const A &a, const B &b, const char *ea, const char *eb,
+void check_eq(const A& a, const B& b, const char* ea, const char* eb,
               std::source_location loc = std::source_location::current())
 {
     if (!(a == b))
     {
-        report_failure(std::string("CHECK_EQ(") + ea + ", " + eb + ")\n      actual:   \"" + show(a) +
-                           "\"\n      expected: \"" + show(b) + "\"",
+        report_failure(std::string("CHECK_EQ(") + ea + ", " + eb + ")\n      actual:   \"" + show(a)
+                           + "\"\n      expected: \"" + show(b) + "\"",
                        loc);
     }
 }
@@ -115,7 +115,7 @@ class CaptureStdout
             throw std::system_error(err, std::generic_category(), "redirect stdout");
         }
     }
-    static std::string read_all(std::FILE *f)
+    static std::string read_all(std::FILE* f)
     {
         std::string out;
         std::rewind(f);
@@ -144,12 +144,12 @@ class CaptureStdout
 
     ~CaptureStdout() { finish(); }
 
-    CaptureStdout(const CaptureStdout &) = delete;
-    CaptureStdout &operator=(const CaptureStdout &) = delete;
+    CaptureStdout(const CaptureStdout&) = delete;
+    CaptureStdout& operator=(const CaptureStdout&) = delete;
 
   private:
     int saved_fd_ = -1;
-    std::FILE *file_ = nullptr;
+    std::FILE* file_ = nullptr;
     std::string result_;
 };
 
@@ -173,13 +173,13 @@ class TempDir
         std::filesystem::remove_all(path_, ec);
     }
 
-    TempDir(const TempDir &) = delete;
-    TempDir &operator=(const TempDir &) = delete;
+    TempDir(const TempDir&) = delete;
+    TempDir& operator=(const TempDir&) = delete;
 
-    const std::filesystem::path &path() const { return path_; }
+    const std::filesystem::path& path() const { return path_; }
 
     // Create a file (and any parent directories) with the given contents.
-    std::filesystem::path write(const std::string &relative, const std::string &contents = "") const
+    std::filesystem::path write(const std::string& relative, const std::string& contents = "") const
     {
         auto p = path_ / relative;
         std::filesystem::create_directories(p.parent_path());
@@ -187,7 +187,7 @@ class TempDir
         return p;
     }
 
-    std::filesystem::path mkdir(const std::string &relative) const
+    std::filesystem::path mkdir(const std::string& relative) const
     {
         auto p = path_ / relative;
         std::filesystem::create_directories(p);
@@ -203,16 +203,16 @@ class TempDir
 #define TEST_CONCAT_(a, b) a##b
 #define TEST_CONCAT(a, b) TEST_CONCAT_(a, b)
 
-#define TEST(name)                                                                                                     \
-    static void TEST_CONCAT(test_, name)();                                                                            \
-    static ::test::Registrar TEST_CONCAT(registrar_, name){ #name, TEST_CONCAT(test_, name) };                         \
+#define TEST(name) \
+    static void TEST_CONCAT(test_, name)(); \
+    static ::test::Registrar TEST_CONCAT(registrar_, name){ #name, TEST_CONCAT(test_, name) }; \
     static void TEST_CONCAT(test_, name)()
 
-#define CHECK(expr)                                                                                                    \
-    do                                                                                                                 \
-    {                                                                                                                  \
-        if (!(expr))                                                                                                   \
-            ::test::report_failure("CHECK(" #expr ")");                                                                \
+#define CHECK(expr) \
+    do \
+    { \
+        if (!(expr)) \
+            ::test::report_failure("CHECK(" #expr ")"); \
     } while (0)
 
 #define CHECK_EQ(actual, expected) ::test::check_eq((actual), (expected), #actual, #expected)

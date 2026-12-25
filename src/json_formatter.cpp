@@ -14,7 +14,7 @@ namespace
 
 constexpr string_view indent = "  ";
 
-void append_hex4(string &out, unsigned v)
+void append_hex4(string& out, unsigned v)
 {
     static constexpr char digits[] = "0123456789abcdef";
     out += "\\u";
@@ -63,7 +63,7 @@ size_t utf8_length(string_view s, size_t i)
     return len;
 }
 
-void append_string(string &out, string_view s)
+void append_string(string& out, string_view s)
 {
     out += '"';
     for (size_t i = 0; i < s.size();)
@@ -146,7 +146,7 @@ string_view type_name(FileType type)
 class ObjectWriter
 {
   public:
-    explicit ObjectWriter(string &out) : out_(out) {}
+    explicit ObjectWriter(string& out) : out_(out) {}
 
     void key(string_view k)
     {
@@ -178,7 +178,7 @@ class ObjectWriter
 
     // Accepts an optional<string> or a shared_ptr<const string>: a null /
     // disengaged value prints as null
-    template <typename Name> void opt_str(string_view k, const Name &v)
+    template <typename Name> void opt_str(string_view k, const Name& v)
     {
         if (v)
             str(k, *v);
@@ -194,9 +194,10 @@ class ObjectWriter
             null(k);
     }
 
-    // Writes `k` (ISO8601 UTC string) followed by `k_unix_ms` (integer milliseconds since the epoch).
-    // Timestamps are stored with one-second resolution, so the milliseconds are always a multiple of 1000.
-    void opt_time(string_view k, const optional<time_t> &v)
+    // Writes `k` (ISO8601 UTC string) followed by `k_unix_ms` (integer milliseconds since the
+    // epoch). Timestamps are stored with one-second resolution, so the milliseconds are always a
+    // multiple of 1000.
+    void opt_time(string_view k, const optional<time_t>& v)
     {
         const string ms_key = string(k) + "_unix_ms";
         if (!v)
@@ -216,20 +217,20 @@ class ObjectWriter
     }
 
   private:
-    string &out_;
+    string& out_;
     bool first_ = true;
 };
 
 } // namespace
 
-string JsonFormatter::to_json(const vector<FileAttributes> &files)
+string JsonFormatter::to_json(const vector<FileAttributes>& files)
 {
     if (files.empty())
         return "[]\n";
 
     string out = "[\n";
     bool first_entry = true;
-    for (const auto &file : files)
+    for (const auto& file : files)
     {
         out += first_entry ? "" : ",\n";
         first_entry = false;
@@ -277,7 +278,7 @@ string JsonFormatter::to_json(const vector<FileAttributes> &files)
 }
 
 // Only writes the document to stdout; to_json is what the tests cover
-void JsonFormatter::format(const vector<FileAttributes> &files) NO_COVERAGE
+void JsonFormatter::format(const vector<FileAttributes>& files) NO_COVERAGE
 {
     string doc = to_json(files);
     cout.write(doc.data(), static_cast<streamsize>(doc.size()));

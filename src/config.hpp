@@ -149,14 +149,14 @@ struct Config
 namespace detail
 {
 std::string human_readable_size(uintmax_t size, bool show_float);
-std::string format_date(const std::optional<std::time_t> &opt_time, bool long_date);
-FileType classify_file(const std::filesystem::file_status &status);
-PermissionFlags get_permissions(const std::filesystem::perms &p);
+std::string format_date(const std::optional<std::time_t>& opt_time, bool long_date);
+FileType classify_file(const std::filesystem::file_status& status);
+PermissionFlags get_permissions(const std::filesystem::perms& p);
 // ls-style mode string: type char + rwx triplets (with s/S/t/T for setuid/setgid/sticky)
-std::string permission_string(FileType type, const PermissionFlags &p);
+std::string permission_string(FileType type, const PermissionFlags& p);
 std::string file_type_char(FileType type);
 // Append the entry's absolute path to `out` (dir, then name unless the dir is the entry itself)
-void append_full_path(std::string &out, const FileAttributes &file);
+void append_full_path(std::string& out, const FileAttributes& file);
 } // namespace detail
 
 } // namespace dir

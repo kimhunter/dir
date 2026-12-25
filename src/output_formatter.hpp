@@ -40,11 +40,11 @@ class ColorManager
   public:
     using ColorMap = std::vector<std::pair<FileType, std::string_view>>;
 
-    static ColorManager &instance();
+    static ColorManager& instance();
 
     std::string_view get_color(FileType type) const;
-    std::string_view get_color(const FileAttributes &file) const;
-    std::string_view get_color(const std::string &name) const;
+    std::string_view get_color(const FileAttributes& file) const;
+    std::string_view get_color(const std::string& name) const;
 };
 
 // Output formatter
@@ -53,16 +53,16 @@ class OutputFormatter
   public:
     OutputFormatter() = default;
 
-    void format(const std::vector<FileAttributes> &files, const Config &config);
-    void print_file(const FileAttributes &file, const Config &config, const ColWidths &w);
-    void print_directory(const std::string &dir_name, const Config &config);
-    void print_error(const std::string &path, const std::string &error);
+    void format(const std::vector<FileAttributes>& files, const Config& config);
+    void print_file(const FileAttributes& file, const Config& config, const ColWidths& w);
+    void print_directory(const std::string& dir_name, const Config& config);
+    void print_error(const std::string& path, const std::string& error);
 
   private:
-    static std::string build_name(const FileAttributes &file, const Config &config, bool with_link_target);
-    static RowFields build_fields(const FileAttributes &file, const Config &config);
-    static std::string render_line(const RowFields &f, const Config &config, const ColWidths &w);
-    static ColWidths compute_widths(const std::vector<RowFields> &rows);
+    static std::string build_name(const FileAttributes& file, const Config& config, bool with_link_target);
+    static RowFields build_fields(const FileAttributes& file, const Config& config);
+    static std::string render_line(const RowFields& f, const Config& config, const ColWidths& w);
+    static ColWidths compute_widths(const std::vector<RowFields>& rows);
 };
 
 } // namespace dir

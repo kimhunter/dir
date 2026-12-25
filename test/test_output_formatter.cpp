@@ -20,8 +20,8 @@ static std::time_t fixed_time()
 }
 
 // Fully synthetic entry: no filesystem access needed.
-static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inode, uintmax_t nlinks, const char *owner,
-                                const char *group, FileType type = FileType::Regular)
+static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inode, uintmax_t nlinks, const char* owner,
+                                const char* group, FileType type = FileType::Regular)
 {
     FileAttributes f;
     f.name = std::move(name);
@@ -33,8 +33,8 @@ static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inod
     f.gid = 20;
     f.owner_name = std::make_shared<const std::string>(owner);
     f.group_name = std::make_shared<const std::string>(group);
-    f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
-                                            fs::perms::others_read);
+    f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read
+                                            | fs::perms::others_read);
     f.modify_time = fixed_time();
     return f;
 }
@@ -48,7 +48,7 @@ static Config plain_config()
     return c;
 }
 
-static std::vector<std::string> run_format(const std::vector<FileAttributes> &files, const Config &config)
+static std::vector<std::string> run_format(const std::vector<FileAttributes>& files, const Config& config)
 {
     test::CaptureStdout capture;
     OutputFormatter{}.format(files, config);
@@ -91,7 +91,8 @@ TEST(formatter_columns_align_with_mixed_widths)
     auto lines = run_format(files, plain_config());
 
     CHECK_EQ(lines.size(), size_t{ 4 }); // total + 3 rows
-    // Names are uncolored and are the last field, so the name starts at the same offset on every row.
+    // Names are uncolored and are the last field, so the name starts at the same offset on every
+    // row.
     CHECK_EQ(lines.at(1).size() - std::string("a").size(), lines.at(2).size() - std::string("longname").size());
     CHECK_EQ(lines.at(1).size() - std::string("a").size(), lines.at(3).size() - std::string("d/").size());
 }
@@ -287,7 +288,7 @@ TEST(formatter_no_inode_column_by_default)
 
 TEST(color_by_file_type)
 {
-    const auto &c = ColorManager::instance();
+    const auto& c = ColorManager::instance();
     CHECK_EQ(c.get_color(FileType::Directory), ansi::cyan);
     CHECK_EQ(c.get_color(FileType::Symlink), ansi::magenta);
     CHECK_EQ(c.get_color(FileType::Socket), ansi::magenta);
@@ -300,7 +301,7 @@ TEST(color_by_file_type)
 
 TEST(color_by_file_attributes_uses_its_type)
 {
-    const auto &c = ColorManager::instance();
+    const auto& c = ColorManager::instance();
     auto dir = make_file("d", 0, 1, 2, "kim", "staff", FileType::Directory);
     auto file = make_file("f", 0, 1, 1, "kim", "staff");
     CHECK_EQ(c.get_color(dir), ansi::cyan);
@@ -309,9 +310,9 @@ TEST(color_by_file_attributes_uses_its_type)
 
 TEST(color_by_name)
 {
-    const auto &c = ColorManager::instance();
+    const auto& c = ColorManager::instance();
     CHECK_EQ(c.get_color(std::string("sub/")), ansi::cyan);
-    for (const char *ext : { "sh", "bash", "zsh", "c", "cpp", "h", "o", "a", "bin", "exe" })
+    for (const char* ext : { "sh", "bash", "zsh", "c", "cpp", "h", "o", "a", "bin", "exe" })
     {
         CHECK_EQ(c.get_color(std::string("tool.") + ext), ansi::green);
     }

@@ -12,7 +12,7 @@ using namespace std;
 namespace dir
 {
 
-ColorManager &ColorManager::instance()
+ColorManager& ColorManager::instance()
 {
     static ColorManager inst;
     return inst;
@@ -40,9 +40,9 @@ string_view ColorManager::get_color(FileType type) const
     }
 }
 
-string_view ColorManager::get_color(const FileAttributes &file) const { return get_color(file.type); }
+string_view ColorManager::get_color(const FileAttributes& file) const { return get_color(file.type); }
 
-string_view ColorManager::get_color(const string &name) const
+string_view ColorManager::get_color(const string& name) const
 {
     if (name.ends_with('/'))
     {
@@ -53,8 +53,8 @@ string_view ColorManager::get_color(const string &name) const
     if (ext_pos != string::npos)
     {
         string ext = name.substr(ext_pos + 1);
-        if (ext == "sh" || ext == "bash" || ext == "zsh" || ext == "c" || ext == "cpp" || ext == "h" || ext == "o" ||
-            ext == "a" || ext == "bin" || ext == "exe")
+        if (ext == "sh" || ext == "bash" || ext == "zsh" || ext == "c" || ext == "cpp" || ext == "h" || ext == "o"
+            || ext == "a" || ext == "bin" || ext == "exe")
         {
             return ansi::green;
         }
@@ -65,11 +65,11 @@ string_view ColorManager::get_color(const string &name) const
 
 // Compute dynamic column widths from the exact strings that will be rendered,
 // so widths can never disagree with the output.
-ColWidths OutputFormatter::compute_widths(const vector<RowFields> &rows)
+ColWidths OutputFormatter::compute_widths(const vector<RowFields>& rows)
 {
     // Width of one column: the longest rendered string, but never below its
     // default width (the ColWidths member starts out as that default).
-    auto col_width = [](const vector<RowFields> &rows, const string RowFields::*field, unsigned int minimum)
+    auto col_width = [](const vector<RowFields>& rows, const string RowFields::* field, unsigned int minimum)
     {
         return std::ranges::fold_left(rows | views::transform(field) | views::transform(&string::size), minimum,
                                       [](unsigned int a, size_t b) { return max(a, static_cast<unsigned int>(b)); });
@@ -85,12 +85,12 @@ ColWidths OutputFormatter::compute_widths(const vector<RowFields> &rows)
     return w;
 }
 
-void OutputFormatter::format(const vector<FileAttributes> &files, const Config &config)
+void OutputFormatter::format(const vector<FileAttributes>& files, const Config& config)
 {
     // --short: just the names, no columns and no total line
     if (config.short_names)
     {
-        for (const auto &file : files)
+        for (const auto& file : files)
         {
             println("{}", build_name(file, config, false));
         }
@@ -99,8 +99,8 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
 
     // Pass 1: gather every field as a string, then size the columns from the full dataset
     // (the trailing () on ranges::to is required: libc++'s pipe sugar rejects the bare adaptor)
-    auto rows = (files | views::transform([&](const FileAttributes &f) { return build_fields(f, config); })) |
-                ranges::to<vector<RowFields>>();
+    auto rows = (files | views::transform([&](const FileAttributes& f) { return build_fields(f, config); }))
+                | ranges::to<vector<RowFields>>();
 
     ColWidths w = compute_widths(rows);
 
@@ -113,14 +113,14 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
     }
 
     // Pass 2: render each row to a string, then print
-    for (const auto &row : rows)
+    for (const auto& row : rows)
     {
         println("{}", render_line(row, config, w));
     }
 }
 
 // Append the entry's name, or its absolute path when `full`, directly to `out` (no temporaries)
-static void append_name(string &out, const FileAttributes &file, bool full)
+static void append_name(string& out, const FileAttributes& file, bool full)
 {
     if (full)
         detail::append_full_path(out, file);
@@ -128,12 +128,14 @@ static void append_name(string &out, const FileAttributes &file, bool full)
         out += file.name;
 }
 
-// The displayed name: colored, -F aware, with a / suffix for directories and optionally "-> target" for symlinks
-string OutputFormatter::build_name(const FileAttributes &file, const Config &config, bool with_link_target)
+// The displayed name: colored, -F aware, with a / suffix for directories and optionally "-> target"
+// for symlinks
+string OutputFormatter::build_name(const FileAttributes& file, const Config& config, bool with_link_target)
 {
     string name;
 
-    // -F: the directory is appended straight into the row, name follows unless the dir is the entry itself
+    // -F: the directory is appended straight into the row, name follows unless the dir is the entry
+    // itself
     const bool full = config.show_full_path && file.dir;
 
     // Colored name with suffix
@@ -167,7 +169,7 @@ string OutputFormatter::build_name(const FileAttributes &file, const Config &con
     return name;
 }
 
-RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config &config)
+RowFields OutputFormatter::build_fields(const FileAttributes& file, const Config& config)
 {
     RowFields f;
 
@@ -199,7 +201,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
     return f;
 }
 
-string OutputFormatter::render_line(const RowFields &f, const Config &config, const ColWidths &w)
+string OutputFormatter::render_line(const RowFields& f, const Config& config, const ColWidths& w)
 {
     string line;
 
@@ -222,12 +224,12 @@ string OutputFormatter::render_line(const RowFields &f, const Config &config, co
     return line;
 }
 
-void OutputFormatter::print_file(const FileAttributes &file, const Config &config, const ColWidths &w)
+void OutputFormatter::print_file(const FileAttributes& file, const Config& config, const ColWidths& w)
 {
     println("{}", render_line(build_fields(file, config), config, w));
 }
 
-void OutputFormatter::print_directory(const string &dir_name, const Config &config)
+void OutputFormatter::print_directory(const string& dir_name, const Config& config)
 {
     if (config.show_long_format)
     {
@@ -238,7 +240,7 @@ void OutputFormatter::print_directory(const string &dir_name, const Config &conf
 }
 
 // Only writes to stderr
-void OutputFormatter::print_error(const string &path, const std::string &error) NO_COVERAGE
+void OutputFormatter::print_error(const string& path, const std::string& error) NO_COVERAGE
 {
     cerr << "dir: " << path << ": " << error << "\n";
 }

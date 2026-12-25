@@ -25,10 +25,10 @@ const std::string ok_tag = tag(dir::ansi::green, " OK ");
 const std::string fail_tag = tag(dir::ansi::red, "FAIL");
 } // namespace
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
 #pragma clang unsafe_buffer_usage begin
-    const std::span<char *> args(argv + 1, argc - 1);
+    const std::span<char*> args(argv + 1, argc - 1);
 #pragma clang unsafe_buffer_usage end
     const auto filter_term = [&args] -> std::optional<std::string_view>
     {
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
     int ran = 0;
     std::vector<std::string> failed;
 
-    for (const auto &t : test::registry())
+    for (const auto& t : test::registry())
     {
         if (filter_term && std::string_view(t.name).find(*filter_term) == std::string_view::npos)
             continue;
@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
         {
             t.fn();
         }
-        catch (const std::exception &e)
+        catch (const std::exception& e)
         {
             test::report_failure(std::string("uncaught exception: ") + e.what(), t.loc);
         }
@@ -76,7 +76,7 @@ int main(int argc, char *argv[])
     }
 
     std::cerr << "\n" << ran << " test(s) run, " << failed.size() << " failed\n";
-    for (const auto &name : failed)
+    for (const auto& name : failed)
     {
         std::cerr << "  FAILED: " << name << "\n";
     }
