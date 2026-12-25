@@ -93,32 +93,49 @@ class CaptureStdout
   public:
     CaptureStdout()
     {
-        std::fflush(stdout);
         std::cout.flush();
-        saved_fd_ = ::dup(STDOUT_FILENO);
+        std::fflush(stdout);
+
         file_ = std::tmpfile();
-        ::dup2(::fileno(file_), STDOUT_FILENO);
+        if (!file_)
+        {
+            throw std::system_error(errno, std::generic_category(), "tmpfile");
+        }
+
+        saved_fd_ = ::dup(STDOUT_FILENO);
+        if (saved_fd_ == -1 || ::dup2(::fileno(file_), STDOUT_FILENO) == -1)
+        {
+            const int err = errno;
+            if (saved_fd_ != -1)
+            {
+                ::close(saved_fd_);
+            }
+            std::fclose(file_);
+            throw std::system_error(err, std::generic_category(), "redirect stdout");
+        }
+    }
+    static std::string read_all(std::FILE *f)
+    {
+        std::string out;
+        std::rewind(f);
+        for (int c = std::fgetc(f); c != EOF; c = std::fgetc(f))
+            out.push_back(static_cast<char>(c));
+        return out;
     }
 
     // Stop capturing and return everything written so far.
     std::string finish()
     {
-        if (file_ == nullptr)
+        if (!file_)
         {
             return result_;
         }
-        std::fflush(stdout);
         std::cout.flush();
+        std::fflush(stdout);
         ::dup2(saved_fd_, STDOUT_FILENO);
         ::close(saved_fd_);
 
-        std::rewind(file_);
-        char buf[4096];
-        size_t n;
-        while ((n = std::fread(buf, 1, sizeof buf, file_)) > 0)
-        {
-            result_.append(buf, n);
-        }
+        result_ = read_all(file_);
         std::fclose(file_);
         file_ = nullptr;
         return result_;
