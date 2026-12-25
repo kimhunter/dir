@@ -20,11 +20,12 @@ int main(int argc, char *argv[])
 #endif
 
 #pragma clang unsafe_buffer_usage begin
-    const std::span<char *> args(argv, static_cast<std::size_t>(argc));
+    const std::span<char *> arg_span(argv, static_cast<std::size_t>(argc));
+
 #pragma clang unsafe_buffer_usage end
 
     // Parse command line arguments
-    //    const vector<string_view> args(argv + 1, argv + argc);
+    const vector<string_view> args(arg_span.begin() + 1, arg_span.end());
     dir::Config config = dir::ConfigParser::parse(args);
 
     // Only emit color codes when writing to a terminal (e.g. not when piped)

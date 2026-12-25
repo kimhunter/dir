@@ -16,7 +16,7 @@ class ConfigParser
 {
   public:
     // args excludes the program name (i.e. argv[1..])
-    static Config parse(std::span<char *> args);
+    static Config parse(const std::vector<std::string_view> &args);
     static void print_usage(const char *program_name);
 };
 

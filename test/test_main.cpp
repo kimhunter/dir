@@ -2,6 +2,10 @@
 #include "terminal.hpp"
 #include "test.hpp"
 #include <exception>
+#include <span>
+#include <string_view>
+
+using namespace std::literals;
 
 namespace
 {
@@ -23,17 +27,26 @@ const std::string fail_tag = tag(dir::ansi::red, "FAIL");
 
 int main(int argc, char *argv[])
 {
-    std::string filter = argc > 1 ? argv[1] : "";
+#pragma clang unsafe_buffer_usage begin
+    const std::span<char *> args(argv + 1, argc - 1);
+#pragma clang unsafe_buffer_usage end
+    const auto filter_term = [&args] -> std::optional<std::string_view>
+    {
+        if (!args.empty())
+        {
+            if (const std::string_view term(args.front()); !term.empty())
+                return term;
+        }
+        return std::nullopt;
+    }();
 
     int ran = 0;
     std::vector<std::string> failed;
 
     for (const auto &t : test::registry())
     {
-        if (!filter.empty() && t.name.find(filter) == std::string::npos)
-        {
+        if (filter_term && std::string_view(t.name).find(*filter_term) == std::string_view::npos)
             continue;
-        }
 
         std::cerr << run_tag << " " << t.name << "\n";
         test::current_failures() = 0;

@@ -72,7 +72,9 @@ class Terminal
             ssize_t n = ::write(tty_fd_, p, remaining);
             if (n <= 0)
                 break;
+#pragma clang unsafe_buffer_usage begin
             p += n;
+#pragma clang unsafe_buffer_usage end
             remaining -= static_cast<std::size_t>(n);
         }
     }

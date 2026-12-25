@@ -12,7 +12,7 @@ using namespace std;
 namespace dir
 {
 
-Config ConfigParser::parse(std::span<char *> args)
+Config ConfigParser::parse(const std::vector<string_view> &args)
 {
     Config config = Config::default_config();
 
@@ -23,7 +23,7 @@ Config ConfigParser::parse(std::span<char *> args)
     size_t i = 0;
     while (i < args.size())
     {
-        string_view arg = args[i];
+        const auto &arg = args[i];
 
         if (options_done)
         {
