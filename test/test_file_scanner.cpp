@@ -570,6 +570,14 @@ TEST(scanner_name_cache_queries_each_id_once)
     CHECK_EQ(*hit, std::string{ "forty-two" });
     CHECK(cache.get(42) == hit); // same shared string both times
     CHECK_EQ(calls, 2);
+
+    // reset() drops the memo, so the next lookup goes back to the getter
+    cache.reset();
+    const auto again = cache.get(42);
+    CHECK_EQ(*again, std::string{ "forty-two" });
+    CHECK_EQ(calls, 3);
+    CHECK(cache.get(42) == again); // and is memoised anew
+    CHECK_EQ(calls, 3);
 }
 
 TEST(scanner_sort_empty_list_is_a_no_op)

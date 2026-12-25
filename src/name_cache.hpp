@@ -1,11 +1,17 @@
 #pragma once
 
+#include <concepts>
 #include <memory>
 #include <optional>
 #include <string>
 #include <type_traits>
 #include <unordered_map>
 #include <utility>
+
+template <typename T>
+concept Hashable = requires(T a) {
+    { std::hash<T>{}(a) } -> std::convertible_to<std::size_t>;
+};
 
 namespace dir
 {
@@ -17,23 +23,24 @@ namespace detail
 // so every entry with the same id points at one copy. Works for both uid_t
 // and gid_t; the getter returns nullopt for ids with no passwd/group entry,
 // and such misses are cached as null too.
-template <typename Key, typename Getter> class NameCache
+template <Hashable Key, typename Getter> class NameCache
 {
   public:
     explicit NameCache(Getter getter) : fGetter(std::move(getter)) {}
 
     std::shared_ptr<const std::string> get(Key key)
     {
-        auto it = fMap.find(key);
-        if (it != fMap.end())
+        if (auto it = fMap.find(key); it != fMap.end())
             return it->second;
-
+        // miss, read it from the getter.
         std::shared_ptr<const std::string> value;
         if (auto name = fGetter(key))
             value = std::make_shared<const std::string>(std::move(*name));
         fMap.emplace(key, value);
         return value;
     }
+
+    void reset() { fMap.clear(); }
 
   private:
     Getter fGetter;
