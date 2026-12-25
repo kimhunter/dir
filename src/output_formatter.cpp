@@ -3,6 +3,7 @@
 #include <format>
 #include <iostream>
 #include <print>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -66,18 +67,20 @@ string_view ColorManager::get_color(const string &name) const
 // so widths can never disagree with the output.
 ColWidths OutputFormatter::compute_widths(const vector<RowFields> &rows)
 {
-    ColWidths w;
-
-    auto widen = [](unsigned int &col, const string &s) { col = max(col, static_cast<unsigned int>(s.size())); };
-
-    for (const auto &row : rows)
+    // Width of one column: the longest rendered string, but never below its
+    // default width (the ColWidths member starts out as that default).
+    auto col_width = [](const vector<RowFields> &rows, const string RowFields::*field, unsigned int minimum)
     {
-        widen(w.inode, row.inode);
-        widen(w.nlinks, row.nlinks);
-        widen(w.owner, row.owner);
-        widen(w.group, row.group);
-        widen(w.size, row.size);
-    }
+        return std::ranges::fold_left(rows | views::transform(field) | views::transform(&string::size), minimum,
+                                      [](unsigned int a, size_t b) { return max(a, static_cast<unsigned int>(b)); });
+    };
+
+    ColWidths w;
+    w.inode = col_width(rows, &RowFields::inode, w.inode);
+    w.nlinks = col_width(rows, &RowFields::nlinks, w.nlinks);
+    w.owner = col_width(rows, &RowFields::owner, w.owner);
+    w.group = col_width(rows, &RowFields::group, w.group);
+    w.size = col_width(rows, &RowFields::size, w.size);
 
     return w;
 }
@@ -95,22 +98,17 @@ void OutputFormatter::format(const vector<FileAttributes> &files, const Config &
     }
 
     // Pass 1: gather every field as a string, then size the columns from the full dataset
-    vector<RowFields> rows;
-    rows.reserve(files.size());
-    for (const auto &file : files)
-    {
-        rows.push_back(build_fields(file, config));
-    }
+    // (the trailing () on ranges::to is required: libc++'s pipe sugar rejects the bare adaptor)
+    auto rows = (files | views::transform([&](const FileAttributes &f) { return build_fields(f, config); })) |
+                ranges::to<vector<RowFields>>();
+
     ColWidths w = compute_widths(rows);
 
     // Header: total size (not shown with -d, which just stats each entry)
     if (!config.show_directory_only)
     {
-        uintmax_t total = 0;
-        for (const auto &file : files)
-        {
-            total += file.size;
-        }
+        const uintmax_t total =
+            std::ranges::fold_left(files | views::transform(&FileAttributes::size), uintmax_t{ 0 }, std::plus{});
         println("total {}", detail::human_readable_size(total, config.show_float_size));
     }
 

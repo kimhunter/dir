@@ -158,10 +158,8 @@ Config ConfigParser::parse(const std::vector<string_view> &args)
         {
             string_view flags = arg.substr(1);
 
-            for (size_t j = 0; j < flags.size(); ++j)
+            for (char flag : flags)
             {
-                char flag = flags[j];
-
                 switch (flag)
                 {
                     case 'l':
