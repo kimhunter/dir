@@ -186,10 +186,10 @@ class ObjectWriter
             null(k);
     }
 
-    void opt_id(string_view k, int v)
+    void opt_id(string_view k, std::optional<decay_t<uid_t>> v)
     {
-        if (v >= 0)
-            num(k, static_cast<uintmax_t>(v));
+        if (v)
+            num(k, *v);
         else
             null(k);
     }

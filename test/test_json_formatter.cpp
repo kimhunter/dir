@@ -73,7 +73,7 @@ TEST(json_missing_owner_and_ids_are_null)
 {
     auto f = entry("a");
     f.owner_name.reset();
-    f.uid = -1;
+    f.uid.reset();
     auto doc = JsonFormatter::to_json({ f });
     CHECK(doc.find("\"owner\": null") != std::string::npos);
     CHECK(doc.find("\"uid\": null") != std::string::npos);

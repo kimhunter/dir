@@ -28,7 +28,7 @@ const std::string fail_tag = tag(dir::ansi::red, "FAIL");
 int main(int argc, char* argv[])
 {
 #pragma clang unsafe_buffer_usage begin
-    const std::span<char*> args(argv + 1, argc - 1);
+    const std::span<char*> args(argv + 1, size_t(argc - 1));
 #pragma clang unsafe_buffer_usage end
     const auto filter_term = [&args] -> std::optional<std::string_view>
     {

@@ -43,10 +43,10 @@ void detail::resolve_owner_and_group(FileAttributes& attr)
             return std::nullopt;
         });
 
-    if (attr.uid >= 0)
-        attr.owner_name = owner_cache.get(static_cast<uid_t>(attr.uid));
-    if (attr.gid >= 0)
-        attr.group_name = group_cache.get(static_cast<gid_t>(attr.gid));
+    if (attr.uid)
+        attr.owner_name = owner_cache.get(attr.uid.value());
+    if (attr.gid)
+        attr.group_name = group_cache.get(attr.gid.value());
 }
 
 namespace

@@ -71,8 +71,8 @@ struct FileAttributes
     PermissionFlags permissions;
     std::uintmax_t nlinks = 0;
     ino_t inode = 0;
-    int uid = -1;
-    int gid = -1;
+    std::optional<uid_t> uid;
+    std::optional<gid_t> gid;
     std::optional<std::time_t> create_time;
     std::optional<std::time_t> access_time;
     std::optional<std::time_t> modify_time;
@@ -95,6 +95,21 @@ struct FileAttributes
             default:
                 return modify_time;
         }
+    }
+
+    using PermIntID = std::make_signed_t<uid_t>;
+    PermIntID uid_int() const
+    {
+        if (uid)
+            return static_cast<PermIntID>(*uid);
+        return -1;
+    }
+
+    PermIntID gid_int() const
+    {
+        if (gid)
+            return static_cast<PermIntID>(*gid);
+        return -1;
     }
 
     bool is_directory() const noexcept { return type == FileType::Directory; }

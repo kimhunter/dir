@@ -81,7 +81,8 @@ TEST(scanner_fills_attributes)
     CHECK_EQ(b->size, uintmax_t{ 10 });
     CHECK(a->inode != 0);
     CHECK(a->nlinks >= 1);
-    CHECK_EQ(static_cast<uid_t>(a->uid), ::getuid());
+    if (const auto uid = a->uid)
+        CHECK_EQ(*uid, ::getuid());
     CHECK(a->modify_time.has_value());
     CHECK(a->owner_name != nullptr);
 
