@@ -16,21 +16,13 @@ namespace dir
 std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::string_view &value)
 {
     if (value == "name")
-    {
         return Config::SortOrder::Name;
-    }
-    else if (value == "size")
-    {
+    if (value == "size")
         return Config::SortOrder::Size;
-    }
-    else if (value == "time")
-    {
+    if (value == "time")
         return Config::SortOrder::Time;
-    }
-    else if (value == "extension")
-    {
+    if (value == "extension")
         return Config::SortOrder::Type;
-    }
     return {};
 }
 
