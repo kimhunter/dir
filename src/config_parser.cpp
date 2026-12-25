@@ -14,7 +14,7 @@ namespace dir
 {
 
 // Parse --sort=VALUE and return the SortOrder, or nullopt for invalid values
-std::optional<Config::SortOrder> ConfigParser::parse_sort_option(const std::string_view& value)
+std::optional<Config::SortOrder> ConfigParser::parse_sort_option(std::string_view value)
 {
     if (value == "name")
         return Config::SortOrder::Name;
