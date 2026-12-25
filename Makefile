@@ -2,17 +2,62 @@
 
 # Compiler and flags
 CXX := clang++
-CXXWARN := -Wall -Wextra -Werror \
-           -Wunsafe-buffer-usage \
+# Kept in sync with Dir.xcodeproj (CLANG_WARN_* / GCC_WARN_* build settings).
+# Objective-C-only warnings (objc-isa-usage, objc-root-class, objc-literal-conversion,
+# objc-implicit-retain-self, duplicate-method-match, undeclared-selector,
+# quoted-include-in-framework-header, completion-handler) and C-only
+# missing-prototypes/strict-prototypes are omitted: this target is pure C++.
+CXXWARN := -Wall \
+           -Wextra \
+           -Werror \
+           -Warray-bounds \
+           -Warray-bounds-pointer-arithmetic \
+           -Wassign-enum \
+           -Watomic-implicit-seq-cst \
+           -Wbool-conversion \
+           -Wbuiltin-memcpy-chk-size \
+           -Wcomma \
+           -Wconditional-uninitialized \
+           -Wconstant-conversion \
+           -Wconversion \
            -Wdeprecated-declarations \
+           -Wdocumentation \
+           -Wempty-body \
+           -Wenum-conversion \
            -Werror=incompatible-pointer-types \
            -Werror=return-type \
+           -Werror=sign-conversion \
+           -Wfloat-conversion \
+           -Wformat-nonliteral \
+           -Wimplicit-fallthrough \
            -Winfinite-recursion \
+           -Wint-conversion \
            -Winvalid-offsetof \
+           -Wmissing-braces \
+           -Wmove \
+           -Wnewline-eof \
+           -Wno-gcc-compat \
+           -Wno-missing-field-initializers \
+           -Wno-missing-prototypes \
+           -Wno-unused-label \
+           -Wno-unused-parameter \
+           -Wnon-literal-null-conversion \
+           -Wnon-virtual-dtor \
+           -Woverloaded-virtual \
+           -Wparentheses \
            -Wrange-loop-analysis \
+           -Wshadow \
+           -Wshorten-64-to-32 \
+           -Wsign-compare \
+           -Wsizeof-array-div \
+           -Wsizeof-pointer-div \
+           -Wsuspicious-memaccess \
            -Wswitch \
+           -Wuninitialized \
+           -Wunknown-pragmas \
            -Wunreachable-code \
-           -Wno-gcc-compat
+           -Wunsafe-buffer-usage \
+           -Wno-exit-time-destructors
 
 CXXFLAGS := -std=c++23 \
              -O3 \
