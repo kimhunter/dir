@@ -47,12 +47,10 @@ std::string human_readable_size(uintmax_t size, bool show_float)
 std::string format_date(const optional<time_t>& opt_time, bool long_date)
 {
     if (!opt_time.has_value())
-    {
         return "???";
-    }
 
-    time_t t = opt_time.value();
-    tm tm_info = *localtime(&t); // copy: localtime() returns a shared static buffer
+    const time_t t = opt_time.value();
+    const tm tm_info = *localtime(&t); // copy: localtime() returns a shared static buffer
 
     if (long_date)
     {
@@ -63,8 +61,8 @@ std::string format_date(const optional<time_t>& opt_time, bool long_date)
     else
     {
         // Show month-day-time or month-day-year
-        time_t now_time = time(nullptr);
-        tm now_info = *localtime(&now_time);
+        const time_t now_time = time(nullptr);
+        const tm now_info = *localtime(&now_time);
 
         // If file is from this year, show time, otherwise show date
         if (tm_info.tm_year == now_info.tm_year)
@@ -107,22 +105,22 @@ FileType classify_file(const filesystem::file_status& status)
 
 PermissionFlags get_permissions(const filesystem::perms& p)
 {
-    PermissionFlags flags{};
-
-    flags.user_read = (p & filesystem::perms::owner_read) != filesystem::perms::none;
-    flags.user_write = (p & filesystem::perms::owner_write) != filesystem::perms::none;
-    flags.user_exec = (p & filesystem::perms::owner_exec) != filesystem::perms::none;
-    flags.group_read = (p & filesystem::perms::group_read) != filesystem::perms::none;
-    flags.group_write = (p & filesystem::perms::group_write) != filesystem::perms::none;
-    flags.group_exec = (p & filesystem::perms::group_exec) != filesystem::perms::none;
-    flags.other_read = (p & filesystem::perms::others_read) != filesystem::perms::none;
-    flags.other_write = (p & filesystem::perms::others_write) != filesystem::perms::none;
-    flags.other_exec = (p & filesystem::perms::others_exec) != filesystem::perms::none;
-    flags.setuid = (p & filesystem::perms::set_uid) != filesystem::perms::none;
-    flags.setgid = (p & filesystem::perms::set_gid) != filesystem::perms::none;
-    flags.sticky = (p & filesystem::perms::sticky_bit) != filesystem::perms::none;
-
-    return flags;
+    using namespace filesystem;
+    constexpr auto none = perms::none;
+    return PermissionFlags{
+        .user_read = (p & perms::owner_read) != none,
+        .user_write = (p & perms::owner_write) != none,
+        .user_exec = (p & perms::owner_exec) != none,
+        .group_read = (p & perms::group_read) != none,
+        .group_write = (p & perms::group_write) != none,
+        .group_exec = (p & perms::group_exec) != none,
+        .other_read = (p & perms::others_read) != none,
+        .other_write = (p & perms::others_write) != none,
+        .other_exec = (p & perms::others_exec) != none,
+        .setuid = (p & perms::set_uid) != none,
+        .setgid = (p & perms::set_gid) != none,
+        .sticky = (p & perms::sticky_bit) != none,
+    };
 }
 
 string permission_string(FileType type, const PermissionFlags& p)
@@ -139,9 +137,11 @@ string permission_string(FileType type, const PermissionFlags& p)
     result += p.user_read ? 'r' : '-';
     result += p.user_write ? 'w' : '-';
     result += exec_char(p.user_exec, p.setuid, 's');
+
     result += p.group_read ? 'r' : '-';
     result += p.group_write ? 'w' : '-';
     result += exec_char(p.group_exec, p.setgid, 's');
+
     result += p.other_read ? 'r' : '-';
     result += p.other_write ? 'w' : '-';
     result += exec_char(p.other_exec, p.sticky, 't');
