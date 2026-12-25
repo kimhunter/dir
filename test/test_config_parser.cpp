@@ -121,6 +121,14 @@ TEST(parser_sort_by_extension)
     CHECK_EQ(Args{ "-x" }.parse().sort_order, Config::SortOrder::Type);
 }
 
+// An invalid --sort value reports nullopt from the parser and leaves the
+// config's sort order untouched by the full parse
+TEST(parser_sort_option_invalid)
+{
+    const auto c = Args{ "--sort=size", "--sort=bogus" }.parse();
+    CHECK_EQ(c.sort_order, Config::SortOrder::Size);
+}
+
 TEST(parser_U_sorts_by_time) { CHECK_EQ(Args{ "-U" }.parse().sort_order, Config::SortOrder::Time); }
 
 TEST(parser_f_shows_everything_unsorted)
