@@ -68,6 +68,7 @@
 		3B61175830DDD296007EDBEF /* test_output_formatter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = test_output_formatter.cpp; sourceTree = "<group>"; };
 		3B6EC44B30DDCA860099AC14 /* dir */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = dir; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B6EC48730DDCB130099AC14 /* test */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = test; sourceTree = BUILT_PRODUCTS_DIR; };
+		3BFC0F0430DE444C00159FBE /* name_cache.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = name_cache.hpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +116,7 @@
 				3B61173D30DDD296007EDBEF /* json_formatter.hpp */,
 				3B61173E30DDD296007EDBEF /* json_formatter.cpp */,
 				3B61174130DDD296007EDBEF /* main.cpp */,
+				3BFC0F0430DE444C00159FBE /* name_cache.hpp */,
 				3B61174230DDD296007EDBEF /* output_formatter.hpp */,
 				3B61174330DDD296007EDBEF /* output_formatter.cpp */,
 				3B61174630DDD296007EDBEF /* terminal.hpp */,

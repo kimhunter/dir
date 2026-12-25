@@ -83,7 +83,7 @@ TEST(scanner_fills_attributes)
     CHECK(a->nlinks >= 1);
     CHECK_EQ(static_cast<uid_t>(a->uid), ::getuid());
     CHECK(a->modify_time.has_value());
-    CHECK(a->owner_name.has_value());
+    CHECK(a->owner_name != nullptr);
 
     CHECK(a->is_regular());
     CHECK(!sub->is_regular());
@@ -463,7 +463,7 @@ TEST(scanner_stat_of_missing_path_leaves_defaults)
         return;
     CHECK_EQ(files.at(0).type, FileType::Unknown);
     CHECK_EQ(files.at(0).size, uintmax_t{ 0 });
-    CHECK(!files.at(0).owner_name.has_value());
+    CHECK(files.at(0).owner_name == nullptr);
 }
 
 // If the current directory no longer exists a relative path can't be made absolute, so it is kept as is
@@ -495,22 +495,81 @@ TEST(scanner_owner_and_group_lookup)
 {
     FileAttributes none;
     detail::resolve_owner_and_group(none); // uid/gid are -1: nothing to look up
-    CHECK(!none.owner_name.has_value());
-    CHECK(!none.group_name.has_value());
+    CHECK(none.owner_name == nullptr);
+    CHECK(none.group_name == nullptr);
 
     FileAttributes me;
     me.uid = static_cast<int>(::getuid());
     me.gid = static_cast<int>(::getgid());
     detail::resolve_owner_and_group(me);
-    CHECK(me.owner_name.has_value());
-    CHECK(me.group_name.has_value());
+    CHECK(me.owner_name != nullptr);
+    CHECK(me.group_name != nullptr);
+    if (me.owner_name)
+        CHECK_EQ(*me.owner_name, ::getpwuid(static_cast<uid_t>(::getuid()))->pw_name);
+    if (me.group_name)
+        CHECK_EQ(*me.group_name, ::getgrgid(static_cast<gid_t>(::getgid()))->gr_name);
 
     FileAttributes nobody; // ids with no passwd/group entry
     nobody.uid = 0x7ffffff0;
     nobody.gid = 0x7ffffff0;
     detail::resolve_owner_and_group(nobody);
-    CHECK(!nobody.owner_name.has_value());
-    CHECK(!nobody.group_name.has_value());
+    CHECK(nobody.owner_name == nullptr);
+    CHECK(nobody.group_name == nullptr);
+}
+
+// The cache hands out one shared string per id, so a directory with 100s of
+// files by the same owner stores the owner name once
+TEST(scanner_owner_and_group_names_are_shared_per_id)
+{
+    const auto uid = static_cast<int>(::getuid());
+    const auto gid = static_cast<int>(::getgid());
+
+    FileAttributes a, b;
+    a.uid = b.uid = uid;
+    a.gid = b.gid = gid;
+    detail::resolve_owner_and_group(a);
+    detail::resolve_owner_and_group(b);
+
+    CHECK(a.owner_name == b.owner_name); // same shared_ptr, not two copies
+    CHECK(a.group_name == b.group_name);
+    CHECK(a.owner_name != nullptr);
+
+    // Unknown ids are cached (as null) the same way: the getter is not
+    // re-run for a repeated id
+    FileAttributes n1, n2;
+    n1.uid = n2.uid = 0x7ffffff0;
+    n1.gid = n2.gid = 0x7ffffff0;
+    detail::resolve_owner_and_group(n1);
+    detail::resolve_owner_and_group(n2);
+    CHECK(n1.owner_name == n2.owner_name);
+    CHECK(n1.owner_name == nullptr);
+    CHECK(n1.group_name == n2.group_name);
+    CHECK(n1.group_name == nullptr);
+}
+
+// A cache built with a counting getter proves the lookup runs at most once
+// per id: hits and misses are both memoised.
+TEST(scanner_name_cache_queries_each_id_once)
+{
+    int calls = 0;
+    auto cache = detail::make_name_cache<uid_t>(
+        [&](uid_t uid) -> std::optional<std::string>
+        {
+            ++calls;
+            if (uid == 42)
+                return std::string{ "forty-two" };
+            return std::nullopt;
+        });
+
+    CHECK(cache.get(7) == nullptr);
+    CHECK(cache.get(7) == nullptr);
+    CHECK_EQ(calls, 1); // the miss was cached, the getter was not re-run
+
+    const auto hit = cache.get(42);
+    CHECK(hit != nullptr);
+    CHECK_EQ(*hit, std::string{ "forty-two" });
+    CHECK(cache.get(42) == hit); // same shared string both times
+    CHECK_EQ(calls, 2);
 }
 
 TEST(scanner_sort_empty_list_is_a_no_op)

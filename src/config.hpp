@@ -77,8 +77,10 @@ struct FileAttributes
     std::optional<std::time_t> access_time;
     std::optional<std::time_t> modify_time;
     std::optional<std::time_t> change_time;
-    std::optional<std::string> owner_name;
-    std::optional<std::string> group_name;
+    // Owner/group names, shared by every entry with the same uid/gid (see
+    // NameCache in file_scanner.cpp); null when the id is negative or unknown
+    std::shared_ptr<const std::string> owner_name;
+    std::shared_ptr<const std::string> group_name;
 
     // The timestamp selected by --date
     std::optional<std::time_t> date(DateField field) const noexcept

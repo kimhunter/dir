@@ -1,11 +1,13 @@
 #pragma once
 
 #include "config.hpp"
+#include "name_cache.hpp"
 #include <filesystem>
 #include <grp.h>
 #include <memory>
 #include <optional>
 #include <pwd.h>
+#include <string>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>

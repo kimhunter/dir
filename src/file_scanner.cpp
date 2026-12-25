@@ -22,19 +22,31 @@ namespace fs = std::filesystem;
 namespace dir
 {
 
-// Look up the owner and group names for attr.uid / attr.gid (left unset when unknown)
+// Look up the owner and group names for attr.uid / attr.gid (left unset when unknown).
+// The caches are function-local statics: they live for the whole run, so a
+// listing of 100s of files hits getpwuid/getgrgid at most once per id.
 void detail::resolve_owner_and_group(FileAttributes &attr)
 {
+    static auto owner_cache = detail::make_name_cache<uid_t>(
+        [](uid_t uid) -> std::optional<std::string>
+        {
+            if (const auto *pw = ::getpwuid(uid))
+                return std::string{ pw->pw_name };
+            return std::nullopt;
+        });
+
+    static auto group_cache = detail::make_name_cache<gid_t>(
+        [](gid_t gid) -> std::optional<std::string>
+        {
+            if (const auto *gr = ::getgrgid(gid))
+                return std::string{ gr->gr_name };
+            return std::nullopt;
+        });
+
     if (attr.uid >= 0)
-    {
-        if (const auto *owner = ::getpwuid(static_cast<uid_t>(attr.uid)))
-            attr.owner_name = owner->pw_name;
-    }
+        attr.owner_name = owner_cache.get(static_cast<uid_t>(attr.uid));
     if (attr.gid >= 0)
-    {
-        if (const auto *group = ::getgrgid(static_cast<gid_t>(attr.gid)))
-            attr.group_name = group->gr_name;
-    }
+        attr.group_name = group_cache.get(static_cast<gid_t>(attr.gid));
 }
 
 namespace

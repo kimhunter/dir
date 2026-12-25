@@ -183,8 +183,8 @@ RowFields OutputFormatter::build_fields(const FileAttributes &file, const Config
         f.perms = detail::permission_string(file.type, file.permissions);
         f.nlinks = to_string(file.nlinks);
 
-        f.owner = (config.show_group && file.owner_name.has_value()) ? *file.owner_name : to_string(file.uid);
-        f.group = (config.show_group && file.group_name.has_value()) ? *file.group_name : to_string(file.gid);
+        f.owner = (config.show_group && file.owner_name) ? *file.owner_name : to_string(file.uid);
+        f.group = (config.show_group && file.group_name) ? *file.group_name : to_string(file.gid);
 
         f.size = config.show_human_readable ? detail::human_readable_size(file.size, config.show_float_size)
                                             : to_string(file.size);

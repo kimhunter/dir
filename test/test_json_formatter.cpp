@@ -14,8 +14,8 @@ static FileAttributes entry(std::string name, FileType type = FileType::Regular)
     f.nlinks = 1;
     f.uid = 501;
     f.gid = 20;
-    f.owner_name = "kim";
-    f.group_name = "staff";
+    f.owner_name = std::make_shared<const std::string>("kim");
+    f.group_name = std::make_shared<const std::string>("staff");
     f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
                                             fs::perms::others_read);
     f.modify_time = std::time_t{ 0 };

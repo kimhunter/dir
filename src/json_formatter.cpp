@@ -176,7 +176,9 @@ class ObjectWriter
         out_ += "null";
     }
 
-    void opt_str(string_view k, const optional<string> &v)
+    // Accepts an optional<string> or a shared_ptr<const string>: a null /
+    // disengaged value prints as null
+    template <typename Name> void opt_str(string_view k, const Name &v)
     {
         if (v)
             str(k, *v);

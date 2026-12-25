@@ -35,6 +35,7 @@ dir/
     ├── file_scanner.cpp
     ├── json_formatter.hpp
     ├── json_formatter.cpp
+    ├── name_cache.hpp
     ├── output_formatter.hpp
     ├── output_formatter.cpp
     ├── terminal.hpp (reused from pathselect)

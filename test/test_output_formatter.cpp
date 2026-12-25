@@ -31,8 +31,8 @@ static FileAttributes make_file(std::string name, uintmax_t size, uintmax_t inod
     f.nlinks = nlinks;
     f.uid = 501;
     f.gid = 20;
-    f.owner_name = owner;
-    f.group_name = group;
+    f.owner_name = std::make_shared<const std::string>(owner);
+    f.group_name = std::make_shared<const std::string>(group);
     f.permissions = detail::get_permissions(fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
                                             fs::perms::others_read);
     f.modify_time = fixed_time();
