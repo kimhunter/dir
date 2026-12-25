@@ -1,11 +1,23 @@
 #include "file_scanner.hpp"
-#include <algorithm>
-#include <cstring>
-#include <dirent.h>
-#include <format>
-#include <functional>
 
-using namespace std;
+#include <algorithm>
+#include <cctype>
+#include <cstdint>
+#include <filesystem>
+#include <iterator>
+#include <memory>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <tuple>
+#include <utility>
+
+#include <grp.h>
+#include <pwd.h>
+#include <sys/stat.h>
+
+namespace fs = std::filesystem;
 
 namespace dir
 {
@@ -15,122 +27,132 @@ void detail::resolve_owner_and_group(FileAttributes &attr)
 {
     if (attr.uid >= 0)
     {
-        auto owner = getpwuid(static_cast<uid_t>(attr.uid));
-        if (owner)
+        if (const auto *owner = ::getpwuid(static_cast<uid_t>(attr.uid)))
             attr.owner_name = owner->pw_name;
     }
     if (attr.gid >= 0)
     {
-        auto group = getgrgid(static_cast<gid_t>(attr.gid));
-        if (group)
+        if (const auto *group = ::getgrgid(static_cast<gid_t>(attr.gid)))
             attr.group_name = group->gr_name;
     }
 }
 
-// Helper: populate a FileAttributes from lstat (left untouched when the path can't be stat'ed)
-static void fill_from_stat(FileAttributes &attr, const std::filesystem::path &path)
+namespace
+{
+using SharedPath = std::shared_ptr<const fs::path>;
+
+// Populate attr from lstat (left untouched when the path can't be stat'ed)
+void fill_from_stat(FileAttributes &attr, const fs::path &path)
 {
     struct stat st{};
     if (::lstat(path.c_str(), &st) != 0)
         return;
 
-    error_code ec;
-    auto status = filesystem::symlink_status(path, ec); // do not follow symlinks
+    std::error_code ec;
+    const auto status = fs::symlink_status(path, ec); // do not follow symlinks
     attr.type = detail::classify_file(status);
-    attr.size = filesystem::file_size(path, ec);
-    if (ec)
-        attr.size = 0;
     attr.permissions = detail::get_permissions(status.permissions());
+
+    if (attr.type == FileType::Directory)
+    {
+        attr.size = static_cast<std::uintmax_t>(st.st_size);
+    }
+    else
+    {
+        const auto size = fs::file_size(path, ec);
+        attr.size = ec ? 0 : size;
+    }
 
     attr.nlinks = st.st_nlink;
     attr.uid = static_cast<int>(st.st_uid);
     attr.gid = static_cast<int>(st.st_gid);
-    attr.inode = static_cast<uintmax_t>(st.st_ino);
+    attr.inode = static_cast<std::uintmax_t>(st.st_ino);
 #ifdef __APPLE__
     attr.create_time = st.st_birthtime;
 #else
-    attr.create_time = st.st_ctime; // no birth time portably available: use inode change time
+    attr.create_time = st.st_ctime; // no portable birth time: use inode change time
 #endif
     attr.access_time = st.st_atime;
     attr.modify_time = st.st_mtime;
     attr.change_time = st.st_ctime;
 
-    // On macOS, st_blocks is 0 for directories; use st_size instead
-    if (attr.type == FileType::Directory)
-    {
-        attr.size = static_cast<uintmax_t>(st.st_size);
-    }
-
     detail::resolve_owner_and_group(attr);
 }
 
-namespace
-{
 // Absolute, normalized path without a trailing slash (symlinks are not resolved)
-filesystem::path make_absolute(const filesystem::path &p)
+fs::path make_absolute(const fs::path &p)
 {
-    error_code ec;
-    auto abs = filesystem::absolute(p, ec).lexically_normal();
+    std::error_code ec;
+    auto abs = fs::absolute(p, ec).lexically_normal();
     if (abs.empty())
         return p;
     if (!abs.has_filename() && abs != abs.root_path())
-        abs = abs.parent_path();
+        return abs.parent_path();
     return abs;
 }
 
-// Set attr.dir for a single named path (a file, or the target of -d)
-void set_dir(FileAttributes &attr, const filesystem::path &p)
+FileAttributes make_entry(std::string name, const fs::path &path, SharedPath parent)
 {
-    auto full = make_absolute(p);
-    if (attr.name == "." || attr.name == ".." || !full.has_filename())
-        attr.dir = make_shared<const filesystem::path>(std::move(full));
-    else
-        attr.dir = make_shared<const filesystem::path>(full.parent_path());
+    FileAttributes attr;
+    attr.name = std::move(name);
+    attr.dir = std::move(parent);
+    fill_from_stat(attr, path);
+    return attr;
+}
+
+// Entry for a path named on the command line (a file, or the target of -d)
+FileAttributes make_named_entry(const fs::path &path)
+{
+    const auto full = make_absolute(path);
+
+    auto name = path.filename().string();
+    if (name.empty()) // trailing slash ("src/") or root
+        name = full.has_filename() ? full.filename().string() : "/";
+
+    const bool is_self = name == "." || name == ".." || !full.has_filename();
+    auto parent = std::make_shared<const fs::path>(is_self ? full : full.parent_path());
+    return make_entry(std::move(name), path, std::move(parent));
+}
+
+char to_lower(unsigned char c) { return static_cast<char>(std::tolower(c)); }
+
+std::string_view get_extension(std::string_view name)
+{
+    const auto dot = name.rfind('.');
+    if (dot == std::string_view::npos || dot == name.size() - 1)
+        return {};
+    return name.substr(dot);
+}
+
+// Order by extension (case-insensitive), then by name
+bool extension_less(const FileAttributes &a, const FileAttributes &b)
+{
+    const auto ext_a = get_extension(a.name);
+    const auto ext_b = get_extension(b.name);
+
+    if (!std::ranges::equal(ext_a, ext_b, {}, to_lower, to_lower))
+        return std::ranges::lexicographical_compare(ext_a, ext_b, {}, to_lower, to_lower);
+    return a.name < b.name;
 }
 } // namespace
 
-FileScanner::FileList FileScanner::scan_directory(const filesystem::path &dir_path, bool show_all,
-                                                  bool show_dot_entries)
+FileScanner::FileList FileScanner::scan_directory(const fs::path &dir_path, bool show_all, bool show_dot_entries)
 {
     FileList files;
+    const auto dir_abs = std::make_shared<const fs::path>(make_absolute(dir_path));
 
-    auto dir = filesystem::directory_iterator{ dir_path, filesystem::directory_options::skip_permission_denied };
-    auto dir_abs = make_shared<const filesystem::path>(make_absolute(dir_path));
-
-    for (const auto &entry : dir)
+    for (const auto &entry : fs::directory_iterator{ dir_path, fs::directory_options::skip_permission_denied })
     {
-        if (!show_all && entry.path().filename().string().starts_with('.'))
-        {
-            continue;
-        }
-
-        FileAttributes attr;
-        fill_from_stat(attr, entry.path());
-        attr.name = entry.path().filename().string();
-        attr.dir = dir_abs;
-
-        files.push_back(std::move(attr));
+        auto name = entry.path().filename().string();
+        if (show_all || !name.starts_with('.'))
+            files.push_back(make_entry(std::move(name), entry.path(), dir_abs));
     }
 
     // Add . and .. entries unless suppressed (-A)
     if (show_dot_entries)
     {
-        FileAttributes dot;
-        dot.name = ".";
-        dot.dir = dir_abs;
-        fill_from_stat(dot, dir_path);
-        files.push_back(std::move(dot));
-
-        // .. entry: try to get parent
-        filesystem::path parent = dir_path.parent_path();
-        if (parent.empty())
-            parent = "/";
-        FileAttributes dotdot;
-        dotdot.name = "..";
-        // New row-specific path: copy of the directory with its last component removed
-        dotdot.dir = make_shared<const filesystem::path>(dir_abs->parent_path());
-        fill_from_stat(dotdot, parent);
-        files.push_back(std::move(dotdot));
+        files.push_back(make_entry(".", dir_path, dir_abs));
+        files.push_back(make_entry("..", dir_path / "..", std::make_shared<const fs::path>(dir_abs->parent_path())));
     }
 
     return files;
@@ -140,135 +162,64 @@ FileScanner::FileList FileScanner::scan_paths(const Config &config)
 {
     FileList all_files;
 
-    if (config.paths.empty())
+    auto add_path = [&](const fs::path &path)
     {
-        // Default to current directory
-        filesystem::path dir_path = ".";
-
         if (config.show_directory_only)
         {
-            // Show stat for . itself, don't enumerate contents
-            FileAttributes attr;
-            attr.name = dir_path.filename().string(); // "."
-            set_dir(attr, dir_path);
-            fill_from_stat(attr, dir_path);
-            all_files.push_back(std::move(attr));
+            // Show the entry itself, never enumerate contents
+            all_files.push_back(make_named_entry(path));
         }
-        else
+        else if (fs::is_directory(path))
         {
-            all_files = scan_directory(dir_path, config.show_all, config.show_dot_entries);
+            auto files = scan_directory(path, config.show_all, config.show_dot_entries);
+            std::ranges::move(files, std::back_inserter(all_files));
         }
-    }
-    else
-    {
-        for (const auto &path_str : config.paths)
+        else if (fs::exists(path))
         {
-            filesystem::path path(path_str);
+            all_files.push_back(make_named_entry(path));
+        }
+    };
 
-            if (config.show_directory_only)
-            {
-                // Show stat for the entry itself, never enumerate contents
-                FileAttributes attr;
-                attr.name = path.filename().string();
-                if (attr.name.empty())
-                    attr.name = "/"; // root path: filename() returns ""
-                set_dir(attr, path);
-                fill_from_stat(attr, path);
-                all_files.push_back(std::move(attr));
-            }
-            else if (filesystem::is_directory(path))
-            {
-                auto files = scan_directory(path, config.show_all, config.show_dot_entries);
-                all_files.insert(all_files.end(), make_move_iterator(files.begin()), make_move_iterator(files.end()));
-            }
-            else if (filesystem::exists(path))
-            {
-                // Single file
-                FileAttributes attr;
-                attr.name = path.filename().string();
-                set_dir(attr, path);
-                fill_from_stat(attr, path);
-                all_files.push_back(std::move(attr));
-            }
-        }
-    }
+    if (config.paths.empty())
+        add_path(".");
+    else
+        std::ranges::for_each(config.paths, add_path);
 
     return all_files;
 }
 
-constexpr auto to_lower(unsigned char c) { return static_cast<char>(std::tolower(c)); }
-
-std::string_view get_extension(const std::string_view &name)
-{
-    const auto dot = name.rfind('.');
-    if (dot == std::string_view::npos || dot == name.size() - 1)
-        return {};
-    return name.substr(dot);
-}
-
 void FileScanner::sort_files(FileList &files, const Config &config) const
 {
-    if (files.empty())
-        return;
-
-    auto compare = [&] -> std::function<bool(const FileAttributes &, const FileAttributes &)>
+    switch (config.sort_order)
     {
-        switch (config.sort_order)
-        {
-            case Config::SortOrder::Name:
-                return [](const FileAttributes &a, const FileAttributes &b) { return a.name.compare(b.name) < 0; };
-
-            case Config::SortOrder::Size:
-                return [](const FileAttributes &a, const FileAttributes &b) { return a.size < b.size; };
-            case Config::SortOrder::Time:
-                return [dateField = config.date_field](const FileAttributes &a, const FileAttributes &b)
-                {
-                    const auto ta = a.date(dateField);
-                    const auto tb = b.date(dateField);
-                    if (ta && tb)
-                        return *ta < *tb;
-                    return a.name.compare(b.name) < 0;
-                };
-            case Config::SortOrder::Type:
-                return [](const FileAttributes &a, const FileAttributes &b)
-                {
-                    // Sort by extension (case-insensitive), then by name
-                    const auto ext_a = get_extension(a.name);
-                    const auto ext_b = get_extension(b.name);
-
-                    if (!std::ranges::equal(ext_a, ext_b, {}, to_lower, to_lower))
-                    {
-                        return std::ranges::lexicographical_compare(ext_a, ext_b, {}, to_lower, to_lower);
-                    }
-                    return a.name < b.name;
-                };
-            default:
-                return [](const FileAttributes &a, const FileAttributes &b) { return a.size < b.size; };
-        }
-    }();
-    sort(files.begin(), files.end(), compare);
+        case Config::SortOrder::Name:
+            std::ranges::sort(files, {}, &FileAttributes::name);
+            break;
+        case Config::SortOrder::Time:
+            // Entries without a date come first; ties are ordered by name
+            std::ranges::sort(files, {}, [field = config.date_field](const FileAttributes &f)
+                              { return std::tuple{ f.date(field), std::string_view{ f.name } }; });
+            break;
+        case Config::SortOrder::Type:
+            std::ranges::sort(files, extension_less);
+            break;
+        case Config::SortOrder::Size:
+        default:
+            std::ranges::sort(files, {}, &FileAttributes::size);
+            break;
+    }
 
     if (config.reverse_sort)
-    {
-        reverse(files.begin(), files.end());
-    }
+        std::ranges::reverse(files);
 }
 
 FileScanner::FileList FileScanner::filter_files(const FileList &files, const Config &config) const
 {
-    FileList filtered;
-    filtered.reserve(files.size());
+    if (!config.show_directory_only)
+        return files;
 
-    for (const auto &file : files)
-    {
-        if (config.show_directory_only && !file.is_directory())
-        {
-            continue;
-        }
-        filtered.push_back(file);
-    }
-
-    return filtered;
+    return files | std::views::filter([](const FileAttributes &f) { return f.is_directory(); }) |
+           std::ranges::to<FileList>();
 }
 
 } // namespace dir

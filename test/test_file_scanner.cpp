@@ -511,22 +511,23 @@ static FileAttributes sortable(std::string name, FileType type, std::optional<st
     return f;
 }
 
-// Time sort falls back to the name when either entry has no date
-TEST(scanner_time_sort_falls_back_to_name_when_a_date_is_missing)
+// Time sort orders ties (same date) by name, regardless of input order
+TEST(scanner_time_sort_uses_name_sort_for_ties)
 {
     FileScanner scanner;
     Config c{};
     c.sort_order = Config::SortOrder::Time;
 
     FileScanner::FileList files = { sortable("b", FileType::Regular, std::time_t{ 5 }),
-                                    sortable("a", FileType::Regular, std::nullopt) };
+                                    sortable("a", FileType::Regular, std::time_t{ 5 }) };
     scanner.sort_files(files, c);
     CHECK_EQ(names(files), (std::vector<std::string>{ "a", "b" }));
 
-    FileScanner::FileList other = { sortable("b", FileType::Regular, std::nullopt),
-                                    sortable("a", FileType::Regular, std::time_t{ 5 }) };
+    FileScanner::FileList other = { sortable("b", FileType::Regular, std::time_t{ 5 }),
+                                    sortable("a", FileType::Regular, std::time_t{ 5 }),
+                                    sortable("c", FileType::Regular, std::time_t{ 1 }) };
     scanner.sort_files(other, c);
-    CHECK_EQ(names(other), (std::vector<std::string>{ "a", "b" }));
+    CHECK_EQ(names(other), (std::vector<std::string>{ "c", "a", "b" }));
 }
 
 TEST(scanner_sort_by_type_orders_by_file_type)
