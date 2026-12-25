@@ -70,7 +70,7 @@ struct FileAttributes
     std::uintmax_t size = 0;
     PermissionFlags permissions;
     std::uintmax_t nlinks = 0;
-    std::uintmax_t inode = 0;
+    ino_t inode = 0;
     int uid = -1;
     int gid = -1;
     std::optional<std::time_t> create_time;

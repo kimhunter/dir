@@ -80,7 +80,7 @@ void fill_from_stat(FileAttributes &attr, const fs::path &path)
     attr.nlinks = st.st_nlink;
     attr.uid = static_cast<int>(st.st_uid);
     attr.gid = static_cast<int>(st.st_gid);
-    attr.inode = static_cast<std::uintmax_t>(st.st_ino);
+    attr.inode = st.st_ino;
 #ifdef __APPLE__
     attr.create_time = st.st_birthtime;
 #else

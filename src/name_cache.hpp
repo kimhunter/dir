@@ -26,16 +26,17 @@ namespace detail
 template <Hashable Key, typename Getter> class NameCache
 {
   public:
+    using ValueString = std::shared_ptr<const std::string>;
     explicit NameCache(Getter getter) : fGetter(std::move(getter)) {}
 
-    std::shared_ptr<const std::string> get(Key key)
+    ValueString get(Key key)
     {
         if (auto it = fMap.find(key); it != fMap.end())
             return it->second;
         // miss, read it from the getter.
-        std::shared_ptr<const std::string> value;
+        ValueString value;
         if (auto name = fGetter(key))
-            value = std::make_shared<const std::string>(std::move(*name));
+            value = std::make_shared<ValueString::element_type>(std::move(*name));
         fMap.emplace(key, value);
         return value;
     }
@@ -44,7 +45,7 @@ template <Hashable Key, typename Getter> class NameCache
 
   private:
     Getter fGetter;
-    std::unordered_map<Key, std::shared_ptr<const std::string>> fMap;
+    std::unordered_map<Key, ValueString> fMap;
 };
 
 // Builds a NameCache for Key with the getter's type deduced.
