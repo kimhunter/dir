@@ -115,6 +115,12 @@ struct FileAttributes
     bool is_directory() const noexcept { return type == FileType::Directory; }
     bool is_symlink() const noexcept { return type == FileType::Symlink; }
     bool is_regular() const noexcept { return type == FileType::Regular; }
+    // True when any execute bit is set. Directories carry the x bit too (there it
+    // means "traversable"), so pair this with is_regular() to mean "executable file"
+    bool is_executable() const noexcept
+    {
+        return permissions.user_exec || permissions.group_exec || permissions.other_exec;
+    }
 };
 
 // Command line configuration

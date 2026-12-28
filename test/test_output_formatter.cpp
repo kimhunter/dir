@@ -154,6 +154,55 @@ TEST(formatter_colors_wrap_name)
     CHECK(lines.at(1).find("sub") != std::string::npos);
 }
 
+// End to end: with colors on, regular files are classified by extension
+// (show_classified defaults to true); directories keep their type color
+TEST(formatter_classified_colors_regular_files)
+{
+    Config c = plain_config();
+    c.use_colors = true;
+    auto lines =
+        run_format({ make_file("tool.sh", 0, 1, 1, "kim", "staff"), make_file("notes.txt", 0, 1, 1, "kim", "staff"),
+                     make_file("build.sh", 0, 1, 2, "kim", "staff", FileType::Directory) },
+                   c);
+
+    const std::string green_script = std::string(ansi::green) + "tool.sh" + std::string(ansi::reset);
+    const std::string white_notes = std::string(ansi::white) + "notes.txt" + std::string(ansi::reset);
+    // The / suffix on directories follows the reset
+    const std::string cyan_dir = std::string(ansi::cyan) + "build.sh" + std::string(ansi::reset) + "/";
+
+    CHECK(lines.at(1).ends_with(green_script));
+    CHECK(lines.at(2).ends_with(white_notes));
+    CHECK(lines.at(3).ends_with(cyan_dir));
+}
+
+// show_classified = false: regular files keep the plain type color even with known extensions
+TEST(formatter_unclassified_regular_files_stay_white)
+{
+    Config c = plain_config();
+    c.use_colors = true;
+    c.show_classified = false;
+    auto lines = run_format({ make_file("tool.sh", 0, 1, 1, "kim", "staff") }, c);
+
+    const std::string white_script = std::string(ansi::white) + "tool.sh" + std::string(ansi::reset);
+    CHECK(lines.at(1).ends_with(white_script));
+}
+
+// End to end: executable regular files render red; non-executables are unaffected
+TEST(formatter_executable_files_are_red)
+{
+    Config c = plain_config();
+    c.use_colors = true;
+
+    auto exe = make_file("tool", 0, 1, 1, "kim", "staff");
+    exe.permissions.user_exec = true;
+    auto lines = run_format({ exe, make_file("notes.txt", 0, 1, 1, "kim", "staff") }, c);
+
+    const std::string red_tool = std::string(ansi::red) + "tool" + std::string(ansi::reset);
+    const std::string white_notes = std::string(ansi::white) + "notes.txt" + std::string(ansi::reset);
+    CHECK(lines.at(1).ends_with(red_tool));
+    CHECK(lines.at(2).ends_with(white_notes));
+}
+
 TEST(formatter_total_sums_sizes)
 {
     auto lines = run_format({ make_file("a", 1024, 1, 1, "kim", "staff"), make_file("b", 1024, 2, 1, "kim", "staff") },
@@ -315,8 +364,58 @@ TEST(color_by_file_attributes_uses_its_type)
     const auto& c = ColorManager::instance();
     auto dir = make_file("d", 0, 1, 2, "kim", "staff", FileType::Directory);
     auto file = make_file("f", 0, 1, 1, "kim", "staff");
-    CHECK_EQ(c.get_color(dir), ansi::cyan);
-    CHECK_EQ(c.get_color(file), ansi::white);
+    CHECK_EQ(c.get_color(dir, false), ansi::cyan);
+    CHECK_EQ(c.get_color(file, false), ansi::white);
+}
+
+// -G classification: regular files follow their extension, other types keep their type color
+TEST(color_classified_by_extension)
+{
+    const auto& c = ColorManager::instance();
+    auto script = make_file("tool.sh", 0, 1, 1, "kim", "staff");
+    auto notes = make_file("notes.txt", 0, 1, 1, "kim", "staff");
+    auto dir = make_file("build.sh", 0, 1, 2, "kim", "staff", FileType::Directory);
+    auto link = make_file("libfoo.sh", 0, 1, 1, "kim", "staff", FileType::Symlink);
+
+    CHECK_EQ(c.get_color(script, true), ansi::green);
+    CHECK_EQ(c.get_color(notes, true), ansi::white);
+    CHECK_EQ(c.get_color(dir, true), ansi::cyan);
+    CHECK_EQ(c.get_color(link, true), ansi::magenta);
+
+    // Without classification regular files fall back to the type color
+    CHECK_EQ(c.get_color(script, false), ansi::white);
+}
+
+// Executable regular files are red, distinct from executable directories, which
+// keep the directory color (the x bit on a directory means traversable, not executable)
+TEST(color_executable_files_are_red)
+{
+    const auto& c = ColorManager::instance();
+
+    auto exe = make_file("tool", 0, 1, 1, "kim", "staff");
+    exe.permissions.user_exec = true;
+    CHECK_EQ(c.get_color(exe, true), ansi::red);
+
+    // Executability outweighs the extension: an executable script is red, not green
+    auto exe_script = make_file("tool.sh", 0, 1, 1, "kim", "staff");
+    exe_script.permissions.user_exec = true;
+    CHECK_EQ(c.get_color(exe_script, true), ansi::red);
+
+    // Any exec bit counts: group or other alone is enough
+    auto group_exe = make_file("tool", 0, 1, 1, "kim", "staff");
+    group_exe.permissions.group_exec = true;
+    CHECK_EQ(c.get_color(group_exe, true), ansi::red);
+    auto other_exe = make_file("tool", 0, 1, 1, "kim", "staff");
+    other_exe.permissions.other_exec = true;
+    CHECK_EQ(c.get_color(other_exe, true), ansi::red);
+
+    // Executable directories stay cyan
+    auto exe_dir = make_file("bin", 0, 1, 2, "kim", "staff", FileType::Directory);
+    exe_dir.permissions.user_exec = true;
+    CHECK_EQ(c.get_color(exe_dir, true), ansi::cyan);
+
+    // Without classification executable files fall back to the type color
+    CHECK_EQ(c.get_color(exe, false), ansi::white);
 }
 
 TEST(color_by_name)

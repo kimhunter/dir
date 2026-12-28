@@ -43,7 +43,10 @@ class ColorManager
     static ColorManager& instance();
 
     std::string_view get_color(FileType type) const;
-    std::string_view get_color(const FileAttributes& file) const;
+    // `classified` is Config::show_classified (-G): regular files are then
+    // colored by their exec bit (red) or extension (green), every other type
+    // keeps its type color
+    std::string_view get_color(const FileAttributes& file, bool classified) const;
     std::string_view get_color(const std::string& name) const;
 };
 

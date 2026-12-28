@@ -68,9 +68,11 @@ Default is `ls -lah`:
 
 ### Color Scheme
 - Directories: cyan
-- Executables: green
-- Symlinks: magenta
-- Regular files: white
+- Symlinks/sockets/FIFOs: magenta
+- Block/char devices: cyan
+- Executable regular files (any `x` bit): red — distinct from executable directories, which stay cyan; outweighs the extension rule
+- Non-executable regular files with a known extension (`sh`, `bash`, `zsh`, `c`, `cpp`, `h`, `o`, `a`, `bin`, `exe`): green — the `-G` classification (`show_classified`, on by default); the list is hardcoded in `ColorManager::get_color(name)`
+- Other regular files: white
 
 ### File Attributes
 - Uses `lstat()` for inode and extended attributes, and `symlink_status` for the type (symlinks are never followed, so they report as symlinks with a target)

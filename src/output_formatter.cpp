@@ -40,7 +40,18 @@ string_view ColorManager::get_color(FileType type) const
     }
 }
 
-string_view ColorManager::get_color(const FileAttributes& file) const { return get_color(file.type); }
+string_view ColorManager::get_color(const FileAttributes& file, bool classified) const
+{
+    if (classified && file.is_regular())
+    {
+        // Executable files are red, distinct from executable directories; the exec
+        // bit outweighs the extension classification
+        if (file.is_executable())
+            return ansi::red;
+        return get_color(file.name);
+    }
+    return get_color(file.type);
+}
 
 string_view ColorManager::get_color(const string& name) const
 {
@@ -139,7 +150,7 @@ string OutputFormatter::build_name(const FileAttributes& file, const Config& con
     // Colored name with suffix
     if (config.use_colors)
     {
-        name += ColorManager::instance().get_color(file);
+        name += ColorManager::instance().get_color(file, config.show_classified);
         append_name(name, file, full);
         name += ansi::reset;
     }
