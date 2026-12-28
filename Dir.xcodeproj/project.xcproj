@@ -58,6 +58,10 @@
             "test/compile-sources",
           ],
         },
+        {
+          "path": "probe.cpp",
+          "target-membership": [ "dir/compile-sources" ],
+        },
         { "path": "terminal.hpp" },
       ],
     }, {
