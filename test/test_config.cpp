@@ -262,3 +262,18 @@ TEST(file_attributes_date_defaults_to_modified)
     CHECK_EQ(f.date(DateField::Accessed), f.access_time);
     CHECK_EQ(f.date(static_cast<DateField>(99)), f.modify_time);
 }
+
+// uid_int/gid_int report -1 when the id is unavailable, else the id itself
+TEST(file_attributes_uid_gid_int_fallback)
+{
+    FileAttributes f;
+    CHECK(!f.uid.has_value());
+    CHECK(!f.gid.has_value());
+    CHECK_EQ(f.uid_int(), FileAttributes::PermIntID{ -1 });
+    CHECK_EQ(f.gid_int(), FileAttributes::PermIntID{ -1 });
+
+    f.uid = 501;
+    f.gid = 20;
+    CHECK_EQ(f.uid_int(), FileAttributes::PermIntID{ 501 });
+    CHECK_EQ(f.gid_int(), FileAttributes::PermIntID{ 20 });
+}
