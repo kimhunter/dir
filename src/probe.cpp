@@ -22,6 +22,15 @@
 
 #if defined(PROBING)
 
+// Several probes are deliberately UB-shaped, which the project's
+// -Werror compile flags (as opposed to the analyzer) would reject:
+// make_dangling_view trips -Wreturn-stack-address, and the cert-str34
+// sink trips -Wunsafe-buffer-usage-in-libc-call. This file only ever
+// compiles under PROBING, so silencing them here cannot hide real bugs.
+#pragma clang diagnostic ignored "-Wreturn-stack-address"
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage-in-libc-call"
+
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>

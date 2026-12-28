@@ -233,7 +233,7 @@
     "MTL_ENABLE_DEBUG_INFO[config=Release]": "NO",
     "MTL_FAST_MATH": "YES",
     "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
-    "OTHER_CPLUSPLUSFLAGS": "-Wno-gcc-compat -Xclang -analyzer-tidy-checker=bugprone-sizeof-container",
+    "OTHER_CPLUSPLUSFLAGS": "-Wno-gcc-compat -Xclang -analyzer-tidy-checker=bugprone-sizeof-container -Xclang -analyzer-tidy-checker=bugprone-use-after-move -Xclang -analyzer-tidy-checker=bugprone-dangling-handle -Xclang -analyzer-tidy-checker=cert-err34-c -Xclang -analyzer-tidy-checker=performance-unnecessary-value-param -Xclang -analyzer-tidy-checker=performance-move-const-arg",
     "PROJECT_UNIQUE_VALUE": "P4TJH8EG",
     "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
