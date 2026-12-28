@@ -60,22 +60,14 @@ void fill_from_stat(FileAttributes& attr, const fs::path& path)
     if (::lstat(path.c_str(), &st) != 0)
         return;
 
-    std::error_code ec;
-    const auto status = fs::symlink_status(path, ec); // do not follow symlinks
+    // One lstat covers everything: type/permissions come from st_mode (no
+    // symlink_status stat), and every type reports its own st_size — ls -l
+    // semantics, where fs::file_size would follow a symlink swapped in after
+    // the lstat
+    const fs::file_status status(detail::file_type_from_mode(st.st_mode), detail::permissions_from_mode(st.st_mode));
     attr.type = detail::classify_file(status);
     attr.permissions = detail::get_permissions(status.permissions());
-
-    if (attr.type == FileType::Regular)
-    {
-        const auto size = fs::file_size(path, ec);
-        attr.size = ec ? 0 : size;
-    }
-    else
-    {
-        // Directories and symlinks report their own st_size (ls -l semantics):
-        // fs::file_size would follow a symlink to its target's size
-        attr.size = static_cast<std::uintmax_t>(st.st_size);
-    }
+    attr.size = static_cast<std::uintmax_t>(st.st_size);
 
     attr.nlinks = st.st_nlink;
     attr.uid = static_cast<int>(st.st_uid);
@@ -175,21 +167,39 @@ FileScanner::FileList FileScanner::scan_directory(const fs::path& dir_path, bool
 FileScanner::FileList FileScanner::scan_paths(const Config& config)
 {
     FileList all_files;
+    errors_.clear();
 
     auto add_path = [&](const fs::path& path)
     {
+        // error_code overloads: a path we can't stat (e.g. behind a directory
+        // without search permission) is skipped instead of throwing
+        std::error_code ec;
         if (config.show_directory_only)
         {
             // Show the entry itself, never enumerate contents
             all_files.push_back(make_named_entry(path));
         }
-        else if (fs::is_directory(path))
+        else if (fs::is_directory(path, ec))
         {
             auto files = scan_directory(path, config.show_all, config.show_dot_entries);
             std::ranges::move(files, std::back_inserter(all_files));
         }
-        else if (fs::exists(path))
+        else if (ec)
         {
+            // stat (which follows symlinks) failed. Report it like ls does,
+            // unless the link itself can be lstat'd: a broken symlink is shown
+            // as the link. fs::exists can't discriminate: it clears ec for
+            // missing paths instead of setting ENOENT.
+            std::error_code ec2;
+            const auto link_status = fs::symlink_status(path, ec2);
+            if (ec2 || link_status.type() == fs::file_type::not_found)
+                errors_.emplace_back(path.string(), ec.message());
+            else
+                all_files.push_back(make_named_entry(path));
+        }
+        else
+        {
+            // stat succeeded but the entry is not a directory: a plain file
             all_files.push_back(make_named_entry(path));
         }
     };
@@ -225,15 +235,6 @@ void FileScanner::sort_files(FileList& files, const Config& config) const
 
     if (config.reverse_sort)
         std::ranges::reverse(files);
-}
-
-FileScanner::FileList FileScanner::filter_files(const FileList& files, const Config& config) const
-{
-    if (!config.show_directory_only)
-        return files;
-
-    return files | std::views::filter([](const FileAttributes& f) { return f.is_directory(); })
-           | std::ranges::to<FileList>();
 }
 
 } // namespace dir

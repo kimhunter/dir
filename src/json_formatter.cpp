@@ -196,7 +196,8 @@ class ObjectWriter
 
     // Writes `k` (ISO8601 UTC string) followed by `k_unix_ms` (integer milliseconds since the
     // epoch). Timestamps are stored with one-second resolution, so the milliseconds are always a
-    // multiple of 1000.
+    // multiple of 1000. A timestamp that cannot be converted (gmtime_r fails) or
+    // formatted (strftime fails) is reported as null rather than a bogus value.
     void opt_time(string_view k, const optional<time_t>& v)
     {
         const string ms_key = string(k) + "_unix_ms";
@@ -208,9 +209,13 @@ class ObjectWriter
         }
         tm tm_info{};
         time_t t = *v;
-        gmtime_r(&t, &tm_info);
         char buf[32];
-        strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm_info);
+        if (gmtime_r(&t, &tm_info) == nullptr || strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm_info) == 0)
+        {
+            null(k);
+            null(ms_key);
+            return;
+        }
         str(k, buf);
         key(ms_key);
         out_ += to_string(static_cast<long long>(t) * 1000);

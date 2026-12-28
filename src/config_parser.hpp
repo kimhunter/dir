@@ -5,6 +5,7 @@
 #include <format>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -15,8 +16,10 @@ namespace dir
 class ConfigParser
 {
   public:
-    // args excludes the program name (i.e. argv[1..])
-    static Config parse(const std::vector<std::string_view>& args);
+    // args excludes the program name (i.e. argv[1..]). On a usage error (e.g.
+    // --sort=bogus), sets error to the message for stderr, stops parsing and
+    // returns the config parsed so far; check error before using the result.
+    static Config parse(const std::vector<std::string_view>& args, std::string& error);
     static void print_usage(const char* program_name);
 
   private:

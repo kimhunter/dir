@@ -2,6 +2,7 @@
 #include <ctime>
 #include <format>
 #include <sstream>
+#include <sys/stat.h>
 
 using namespace std;
 
@@ -35,24 +36,26 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     ostringstream oss;
     if (show_float)
     {
-        // Show floating point: e.g., "1.91797 KiB"
-        oss << size_d << " " << units[unit_index];
+        // Show floating point with fixed precision (one decimal): e.g., "1.5 KiB", "1.0 KiB"
+        oss << std::format("{:.1f}", size_d) << " " << units[unit_index];
     }
     else
     {
-        // Show integer: e.g., "180 KiB" (round up, always at least 1)
+        // Show integer: e.g., "180 KiB" (rounds to nearest)
         oss << static_cast<int>(size_d + 0.5f) << " " << units[unit_index];
     }
     return oss.str();
 }
 
-std::string format_date(const optional<time_t>& opt_time, bool long_date)
+std::string format_date(const optional<time_t>& opt_time, bool long_date, time_t now)
 {
     if (!opt_time.has_value())
         return "???";
 
     const time_t t = opt_time.value();
-    const tm tm_info = *localtime(&t); // copy: localtime() returns a shared static buffer
+    tm tm_info{};
+    if (localtime_r(&t, &tm_info) == nullptr) // unrepresentable timestamp: render, don't crash
+        return "???";
 
     if (long_date)
     {
@@ -63,8 +66,9 @@ std::string format_date(const optional<time_t>& opt_time, bool long_date)
     else
     {
         // Show month-day-time or month-day-year
-        const time_t now_time = time(nullptr);
-        const tm now_info = *localtime(&now_time);
+        tm now_info{};
+        if (localtime_r(&now, &now_info) == nullptr)
+            return "???";
 
         // If file is from this year, show time, otherwise show date
         if (tm_info.tm_year == now_info.tm_year)
@@ -123,6 +127,56 @@ PermissionFlags get_permissions(const filesystem::perms& p)
         .setgid = (p & perms::set_gid) != none,
         .sticky = (p & perms::sticky_bit) != none,
     };
+}
+
+filesystem::file_type file_type_from_mode(mode_t mode)
+{
+    if (S_ISREG(mode))
+        return filesystem::file_type::regular;
+    if (S_ISDIR(mode))
+        return filesystem::file_type::directory;
+    if (S_ISLNK(mode))
+        return filesystem::file_type::symlink;
+    if (S_ISSOCK(mode))
+        return filesystem::file_type::socket;
+    if (S_ISFIFO(mode))
+        return filesystem::file_type::fifo;
+    if (S_ISBLK(mode))
+        return filesystem::file_type::block;
+    if (S_ISCHR(mode))
+        return filesystem::file_type::character;
+    return filesystem::file_type::none;
+}
+
+filesystem::perms permissions_from_mode(mode_t mode)
+{
+    using p = filesystem::perms;
+    p out = p::none;
+    if ((mode & S_IRUSR) != 0)
+        out |= p::owner_read;
+    if ((mode & S_IWUSR) != 0)
+        out |= p::owner_write;
+    if ((mode & S_IXUSR) != 0)
+        out |= p::owner_exec;
+    if ((mode & S_IRGRP) != 0)
+        out |= p::group_read;
+    if ((mode & S_IWGRP) != 0)
+        out |= p::group_write;
+    if ((mode & S_IXGRP) != 0)
+        out |= p::group_exec;
+    if ((mode & S_IROTH) != 0)
+        out |= p::others_read;
+    if ((mode & S_IWOTH) != 0)
+        out |= p::others_write;
+    if ((mode & S_IXOTH) != 0)
+        out |= p::others_exec;
+    if ((mode & S_ISUID) != 0)
+        out |= p::set_uid;
+    if ((mode & S_ISGID) != 0)
+        out |= p::set_gid;
+    if ((mode & S_ISVTX) != 0)
+        out |= p::sticky_bit;
+    return out;
 }
 
 string permission_string(FileType type, const PermissionFlags& p)

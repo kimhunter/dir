@@ -27,8 +27,9 @@ std::optional<Config::SortOrder> ConfigParser::parse_sort_option(std::string_vie
     return {};
 }
 
-Config ConfigParser::parse(const std::vector<string_view>& args)
+Config ConfigParser::parse(const std::vector<string_view>& args, std::string& error)
 {
+    error.clear();
     Config config{};
 
     bool lone_h = false; // -h on its own asks for help, but -lah (or -h with paths) is just
@@ -127,7 +128,8 @@ Config ConfigParser::parse(const std::vector<string_view>& args)
             }
             else
             {
-                cerr << "dir: invalid --date value '" << value << "' (expected c, m or a)\n";
+                error = std::format("dir: invalid --date value '{}' (expected c, m or a)", value);
+                return config;
             }
             ++i;
             continue;
@@ -142,7 +144,8 @@ Config ConfigParser::parse(const std::vector<string_view>& args)
             }
             else
             {
-                cerr << "dir: invalid --sort value '" << value << "' (expected name, size, time, or extension)\n";
+                error = std::format("dir: invalid --sort value '{}' (expected name, size, time, or extension)", value);
+                return config;
             }
             ++i;
             continue;
@@ -195,8 +198,8 @@ Config ConfigParser::parse(const std::vector<string_view>& args)
                         config.show_total_size = true;
                         break;
                     case 'n':
-                        // Numeric owner/group IDs (handled by show_group=false)
-                        config.show_group = false;
+                        // Numeric owner/group IDs (the group column stays visible)
+                        config.show_numeric_ids = true;
                         break;
                     case 'S':
                         config.sort_order = Config::SortOrder::Size;

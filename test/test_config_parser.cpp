@@ -7,10 +7,11 @@ using namespace dir;
 struct Args
 {
     std::vector<std::string_view> args;
+    std::string error;
 
     Args(std::initializer_list<std::string_view> list) : args(list) {}
 
-    Config parse() { return ConfigParser::parse(args); }
+    Config parse() { return ConfigParser::parse(args, error); }
 };
 
 TEST(parser_no_args_gives_defaults)
@@ -19,6 +20,7 @@ TEST(parser_no_args_gives_defaults)
     CHECK(c.show_long_format);
     CHECK(c.show_all);
     CHECK(c.show_group);
+    CHECK(!c.show_numeric_ids);
     CHECK(c.use_colors);
     CHECK(!c.has_paths());
     CHECK_EQ(c.sort_order, Config::SortOrder::Name);
@@ -55,7 +57,12 @@ TEST(parser_combined_short_flags)
     CHECK(c.reverse_sort);
 }
 
-TEST(parser_numeric_flag_disables_group_names) { CHECK(!Args{ "-n" }.parse().show_group); }
+TEST(parser_numeric_flag_sets_numeric_ids)
+{
+    Config c = Args{ "-n" }.parse();
+    CHECK(c.show_numeric_ids);
+    CHECK(c.show_group); // the group column stays visible, just numeric
+}
 
 TEST(parser_collects_paths_in_order)
 {
@@ -76,9 +83,32 @@ TEST(parser_date_option)
     CHECK_EQ(Args{ "--date=created" }.parse().date_field, DateField::Created);
 }
 
-TEST(parser_date_option_invalid_keeps_previous)
+TEST(parser_date_option_invalid_sets_error)
 {
-    CHECK_EQ((Args{ "--date=a", "--date=zzz" }.parse().date_field), DateField::Accessed);
+    Args a{ "--date=a", "--date=zzz" };
+    auto c = a.parse();
+    CHECK(!a.error.empty());
+    CHECK(a.error.find("invalid --date value") != std::string::npos);
+    CHECK(a.error.find("zzz") != std::string::npos);
+    // Parsing stops at the error: later args are not processed
+    CHECK_EQ(c.date_field, DateField::Accessed);
+}
+
+TEST(parser_sort_option_invalid_sets_error)
+{
+    Args a{ "--sort=zzz", "--reverse" };
+    auto c = a.parse();
+    CHECK(!a.error.empty());
+    CHECK(a.error.find("invalid --sort value") != std::string::npos);
+    CHECK(a.error.find("zzz") != std::string::npos);
+    CHECK(!c.reverse_sort);
+}
+
+TEST(parser_valid_options_leave_error_empty)
+{
+    Args a{ "--sort=name", "--date=c", "/tmp" };
+    a.parse();
+    CHECK(a.error.empty());
 }
 
 TEST(parser_F_enables_full_paths)
@@ -149,13 +179,15 @@ TEST(parser_feature_flags)
     CHECK(Args{ "-G" }.parse().show_classified);
 }
 
-// -g undoes an earlier -n, and -h/-l/-s are accepted in any combination
+// -g and -n are independent: -g keeps the group column on, -n makes ids numeric
 TEST(parser_flags_apply_in_order)
 {
     Config g_after_n = Args{ "-n", "-g" }.parse();
     Config n_after_g = Args{ "-g", "-n" }.parse();
+    CHECK(g_after_n.show_numeric_ids);
     CHECK(g_after_n.show_group);
-    CHECK(!n_after_g.show_group);
+    CHECK(n_after_g.show_numeric_ids);
+    CHECK(n_after_g.show_group);
 
     Config c = Args{ "-lhgs" }.parse();
     CHECK(c.show_long_format);
@@ -175,6 +207,7 @@ TEST(parser_compatibility_flags_are_ignored)
         CHECK_EQ(c.show_all, defaults.show_all);
         CHECK_EQ(c.show_dot_entries, defaults.show_dot_entries);
         CHECK_EQ(c.show_group, defaults.show_group);
+        CHECK_EQ(c.show_numeric_ids, defaults.show_numeric_ids);
         CHECK_EQ(c.show_human_readable, defaults.show_human_readable);
         CHECK_EQ(c.show_directory_only, defaults.show_directory_only);
         CHECK_EQ(c.show_full_path, defaults.show_full_path);

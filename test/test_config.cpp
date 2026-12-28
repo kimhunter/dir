@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "test.hpp"
 #include <ctime>
+#include <sys/stat.h>
 
 using namespace dir;
 namespace fs = std::filesystem;
@@ -47,7 +48,8 @@ TEST(human_readable_size_units)
 TEST(human_readable_size_float)
 {
     CHECK_EQ(detail::human_readable_size(1536, true), "1.5 KiB");
-    CHECK_EQ(detail::human_readable_size(100, true), "100 B");
+    CHECK_EQ(detail::human_readable_size(1024, true), "1.0 KiB"); // fixed precision: always one decimal
+    CHECK_EQ(detail::human_readable_size(100, true), "100.0 B");
 }
 
 TEST(permission_string_regular_file)
@@ -97,9 +99,49 @@ TEST(file_type_char_values)
     CHECK_EQ(detail::file_type_char(FileType::Unknown), "?");
 }
 
+TEST(file_type_from_mode_covers_every_type)
+{
+    CHECK_EQ(detail::file_type_from_mode(S_IFREG | 0644), fs::file_type::regular);
+    CHECK_EQ(detail::file_type_from_mode(S_IFDIR | 0755), fs::file_type::directory);
+    CHECK_EQ(detail::file_type_from_mode(S_IFLNK | 0777), fs::file_type::symlink);
+    CHECK_EQ(detail::file_type_from_mode(S_IFSOCK | 0644), fs::file_type::socket);
+    CHECK_EQ(detail::file_type_from_mode(S_IFIFO | 0644), fs::file_type::fifo);
+    CHECK_EQ(detail::file_type_from_mode(S_IFBLK | 0600), fs::file_type::block);
+    CHECK_EQ(detail::file_type_from_mode(S_IFCHR | 0600), fs::file_type::character);
+    CHECK_EQ(detail::file_type_from_mode(0), fs::file_type::none);
+}
+
+TEST(permissions_from_mode_maps_every_bit)
+{
+    // 0644: rw-r--r--
+    const auto rw_r_r = fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read | fs::perms::others_read;
+    CHECK_EQ(detail::permissions_from_mode(0644), rw_r_r);
+
+    // 0777 plus the special bits: every rwx bit and setuid/setgid/sticky on
+    const auto rwx_all = fs::perms::owner_all | fs::perms::group_all | fs::perms::others_all;
+    CHECK_EQ(detail::permissions_from_mode(0777 | S_ISUID | S_ISGID | S_ISVTX),
+             rwx_all | fs::perms::set_uid | fs::perms::set_gid | fs::perms::sticky_bit);
+
+    CHECK_EQ(detail::permissions_from_mode(0), fs::perms::none);
+}
+
+TEST(format_date_out_of_range_renders_question_marks)
+{
+    const auto max_t = std::numeric_limits<std::time_t>::max();
+    // localtime_r returns nullptr for timestamps it cannot represent; the old
+    // *localtime(&t) dereference crashed on these
+    CHECK_EQ(detail::format_date(max_t, false, 0), "???");
+
+    // The same check guards the caller-supplied "now"
+    std::tm tm{};
+    tm.tm_year = 2024 - 1900;
+    tm.tm_isdst = -1;
+    CHECK_EQ(detail::format_date(std::mktime(&tm), false, max_t), "???");
+}
+
 TEST(format_date_missing_and_long)
 {
-    CHECK_EQ(detail::format_date(std::nullopt, false), "???");
+    CHECK_EQ(detail::format_date(std::nullopt, false, 0), "???");
 
     std::tm tm{};
     tm.tm_year = 2020 - 1900;
@@ -110,7 +152,7 @@ TEST(format_date_missing_and_long)
     tm.tm_sec = 5;
     tm.tm_isdst = -1;
     std::time_t t = std::mktime(&tm);
-    CHECK_EQ(detail::format_date(t, true), "2020-01-02 03:04:05");
+    CHECK_EQ(detail::format_date(t, true, 0), "2020-01-02 03:04:05");
 }
 
 TEST(format_date_short_old_year_shows_year)
@@ -122,7 +164,11 @@ TEST(format_date_short_old_year_shows_year)
     tm.tm_hour = 12;
     tm.tm_isdst = -1;
     std::time_t t = std::mktime(&tm);
-    CHECK_EQ(detail::format_date(t, false), "Jun 07  2001");
+
+    std::tm now_tm{};
+    now_tm.tm_year = 2024 - 1900;
+    now_tm.tm_isdst = -1;
+    CHECK_EQ(detail::format_date(t, false, std::mktime(&now_tm)), "Jun 07  2001");
 }
 
 TEST(default_config_is_ls_lah)
@@ -133,6 +179,7 @@ TEST(default_config_is_ls_lah)
     CHECK(c.show_human_readable);
     CHECK(!c.show_inode);
     CHECK(c.show_group);
+    CHECK(!c.show_numeric_ids);
     CHECK(c.use_colors);
     CHECK(!c.show_directory_only);
     CHECK(!c.show_long_date);
@@ -156,11 +203,17 @@ TEST(human_readable_size_caps_at_pebibytes)
 
 TEST(format_date_short_this_year_shows_time)
 {
-    std::time_t now = std::time(nullptr);
-    std::tm tm = *std::localtime(&now);
-    char expected[32];
-    std::strftime(expected, sizeof expected, "%b %d %H:%M", &tm);
-    CHECK_EQ(detail::format_date(now, false), expected);
+    std::tm tm{};
+    tm.tm_year = 2024 - 1900;
+    tm.tm_mon = 5; // June
+    tm.tm_mday = 7;
+    tm.tm_hour = 12;
+    tm.tm_min = 34;
+    tm.tm_isdst = -1;
+    const std::time_t file_t = std::mktime(&tm);
+    tm.tm_min = 0; // now is the same day, different minute: must not leak into the output
+    const std::time_t now = std::mktime(&tm);
+    CHECK_EQ(detail::format_date(file_t, false, now), "Jun 07 12:34");
 }
 
 TEST(classify_file_covers_every_type)
@@ -209,4 +262,19 @@ TEST(file_attributes_date_defaults_to_modified)
     CHECK_EQ(f.date(DateField::Created), f.create_time);
     CHECK_EQ(f.date(DateField::Accessed), f.access_time);
     CHECK_EQ(f.date(static_cast<DateField>(99)), f.modify_time);
+}
+
+// uid_int/gid_int report -1 when the id is unavailable, else the id itself
+TEST(file_attributes_uid_gid_int_fallback)
+{
+    FileAttributes f;
+    CHECK(!f.uid.has_value());
+    CHECK(!f.gid.has_value());
+    CHECK_EQ(f.uid_int(), FileAttributes::PermIntID{ -1 });
+    CHECK_EQ(f.gid_int(), FileAttributes::PermIntID{ -1 });
+
+    f.uid = 501;
+    f.gid = 20;
+    CHECK_EQ(f.uid_int(), FileAttributes::PermIntID{ 501 });
+    CHECK_EQ(f.gid_int(), FileAttributes::PermIntID{ 20 });
 }

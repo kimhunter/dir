@@ -125,7 +125,8 @@ struct Config
     bool show_all = true;                       // -a (default)
     bool show_dot_entries = true;               // false with -A: hidden files, but no . and ..
     bool show_classified = true;                // -G (default)
-    bool show_group = true;                     // -g (default)
+    bool show_group = true;                     // -g (default); --no-group hides the column
+    bool show_numeric_ids = false;              // -n: numeric owner/group instead of names
     bool show_human_readable = true;            // -h (default)
     bool show_inode = false;                    // -i (off by default)
     bool show_long_date = false;                // --long-date
@@ -164,9 +165,16 @@ struct Config
 namespace detail
 {
 std::string human_readable_size(uintmax_t size, bool show_float);
-std::string format_date(const std::optional<std::time_t>& opt_time, bool long_date);
+// Format a timestamp for the date column. `now` is resolved once per run by
+// the caller (the short format compares years against it). Timestamps that
+// localtime cannot represent render as "???" instead of crashing.
+std::string format_date(const std::optional<std::time_t>& opt_time, bool long_date, std::time_t now);
 FileType classify_file(const std::filesystem::file_status& status);
 PermissionFlags get_permissions(const std::filesystem::perms& p);
+// Map an lstat st_mode to filesystem type/permissions, so a path that was
+// already lstat'ed needs no second stat (symlink_status) for its type
+std::filesystem::file_type file_type_from_mode(mode_t mode);
+std::filesystem::perms permissions_from_mode(mode_t mode);
 // ls-style mode string: type char + rwx triplets (with s/S/t/T for setuid/setgid/sticky)
 std::string permission_string(FileType type, const PermissionFlags& p);
 std::string file_type_char(FileType type);

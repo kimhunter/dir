@@ -4,8 +4,7 @@
 // builds, tests and `xcodebuild analyze` are unaffected. Keep one probe
 // per checker; the expected checker tag is in the comment above each.
 //
-// Quick probe of a single checker (fast, bypasses xcodebuild):
-//   cd /Users/kim/src/dir
+// Quick probe of a single checker (fast, bypasses xcodebuild), from the project root:
 //   xcrun clang++ -std=c++23 --analyze -DPROBING=1 \
 //       -Xclang -analyzer-tidy-checker=bugprone-dangling-handle \
 //       src/probe.cpp
