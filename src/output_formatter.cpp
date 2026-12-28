@@ -220,19 +220,6 @@ string OutputFormatter::render_line(const RowFields& f, const Config& config, co
     return line;
 }
 
-void OutputFormatter::print_file(const FileAttributes& file, const Config& config, const ColWidths& w)
-{
-    println("{}", render_line(build_fields(file, config, time(nullptr)), config, w));
-}
-
-void OutputFormatter::print_directory(const string& dir_name, const Config& config)
-{
-    if (config.show_long_format)
-        println("total {}", "0");
-    println("{}", dir_name);
-    println("/");
-}
-
 // Only writes to stderr
 void OutputFormatter::print_error(const string& path, const std::string& error) NO_COVERAGE
 {
