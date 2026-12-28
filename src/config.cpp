@@ -46,13 +46,15 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     return oss.str();
 }
 
-std::string format_date(const optional<time_t>& opt_time, bool long_date)
+std::string format_date(const optional<time_t>& opt_time, bool long_date, time_t now)
 {
     if (!opt_time.has_value())
         return "???";
 
     const time_t t = opt_time.value();
-    const tm tm_info = *localtime(&t); // copy: localtime() returns a shared static buffer
+    tm tm_info{};
+    if (localtime_r(&t, &tm_info) == nullptr) // unrepresentable timestamp: render, don't crash
+        return "???";
 
     if (long_date)
     {
@@ -63,8 +65,9 @@ std::string format_date(const optional<time_t>& opt_time, bool long_date)
     else
     {
         // Show month-day-time or month-day-year
-        const time_t now_time = time(nullptr);
-        const tm now_info = *localtime(&now_time);
+        tm now_info{};
+        if (localtime_r(&now, &now_info) == nullptr)
+            return "???";
 
         // If file is from this year, show time, otherwise show date
         if (tm_info.tm_year == now_info.tm_year)

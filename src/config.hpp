@@ -164,7 +164,10 @@ struct Config
 namespace detail
 {
 std::string human_readable_size(uintmax_t size, bool show_float);
-std::string format_date(const std::optional<std::time_t>& opt_time, bool long_date);
+// Format a timestamp for the date column. `now` is resolved once per run by
+// the caller (the short format compares years against it). Timestamps that
+// localtime cannot represent render as "???" instead of crashing.
+std::string format_date(const std::optional<std::time_t>& opt_time, bool long_date, std::time_t now);
 FileType classify_file(const std::filesystem::file_status& status);
 PermissionFlags get_permissions(const std::filesystem::perms& p);
 // ls-style mode string: type char + rwx triplets (with s/S/t/T for setuid/setgid/sticky)

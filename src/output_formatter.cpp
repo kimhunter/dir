@@ -92,9 +92,12 @@ void OutputFormatter::format(const vector<FileAttributes>& files, const Config& 
         return;
     }
 
+    // Resolve "now" once for the whole listing; the short date column compares years
+    const time_t now = time(nullptr);
+
     // Pass 1: gather every field as a string, then size the columns from the full dataset
     // (the trailing () on ranges::to is required: libc++'s pipe sugar rejects the bare adaptor)
-    auto rows = (files | views::transform([&](const FileAttributes& f) { return build_fields(f, config); }))
+    auto rows = (files | views::transform([&](const FileAttributes& f) { return build_fields(f, config, now); }))
                 | ranges::to<vector<RowFields>>();
 
     ColWidths w = compute_widths(rows);
@@ -161,7 +164,7 @@ string OutputFormatter::build_name(const FileAttributes& file, const Config& con
     return name;
 }
 
-RowFields OutputFormatter::build_fields(const FileAttributes& file, const Config& config)
+RowFields OutputFormatter::build_fields(const FileAttributes& file, const Config& config, time_t now)
 {
     RowFields f;
 
@@ -179,7 +182,7 @@ RowFields OutputFormatter::build_fields(const FileAttributes& file, const Config
         f.size = config.show_human_readable ? detail::human_readable_size(file.size, config.show_float_size)
                                             : to_string(file.size);
 
-        f.date = detail::format_date(file.date(config.date_field), config.show_long_date);
+        f.date = detail::format_date(file.date(config.date_field), config.show_long_date, now);
     }
     else
     {
@@ -210,7 +213,7 @@ string OutputFormatter::render_line(const RowFields& f, const Config& config, co
 
 void OutputFormatter::print_file(const FileAttributes& file, const Config& config, const ColWidths& w)
 {
-    println("{}", render_line(build_fields(file, config), config, w));
+    println("{}", render_line(build_fields(file, config, time(nullptr)), config, w));
 }
 
 void OutputFormatter::print_directory(const string& dir_name, const Config& config)
