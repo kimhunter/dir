@@ -103,6 +103,7 @@ test/%.o: test/%.cpp
 
 format:
 	xcrun clang-format -i src/*.*pp test/*.*pp
+	xcrun xcprojformatter --update Dir.xcodeproj
 
 # Build and run tests (optional filter: make test FILTER=formatter)
 $(TEST_RUNNER): $(TEST_OBJS) $(LIB_OBJS)
