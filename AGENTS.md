@@ -96,7 +96,7 @@ Default is `ls -lah`:
 ## Build & Run
 Always use -j5 with make as it now takes a while to compile.
 ```bash
-cd /Users/kim/src/dir
+# from the project root
 make -j5
 ./dir
 ./dir /path/to/dir
