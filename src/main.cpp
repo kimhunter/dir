@@ -25,7 +25,15 @@ int main(int argc, char* argv[])
 
     // Parse command line arguments
     const vector<string_view> args(arg_span.begin() + 1, arg_span.end());
-    dir::Config config = dir::ConfigParser::parse(args);
+    string parse_error;
+    dir::Config config = dir::ConfigParser::parse(args, parse_error);
+
+    // Usage errors (e.g. --sort=bogus) abort before any listing, like ls exit 2
+    if (!parse_error.empty())
+    {
+        cerr << parse_error << "\n";
+        return 2;
+    }
 
     // Only emit color codes when writing to a terminal (e.g. not when piped)
     if (!dir::is_tty(STDOUT_FILENO))

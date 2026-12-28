@@ -7,10 +7,11 @@ using namespace dir;
 struct Args
 {
     std::vector<std::string_view> args;
+    std::string error;
 
     Args(std::initializer_list<std::string_view> list) : args(list) {}
 
-    Config parse() { return ConfigParser::parse(args); }
+    Config parse() { return ConfigParser::parse(args, error); }
 };
 
 TEST(parser_no_args_gives_defaults)
@@ -76,9 +77,32 @@ TEST(parser_date_option)
     CHECK_EQ(Args{ "--date=created" }.parse().date_field, DateField::Created);
 }
 
-TEST(parser_date_option_invalid_keeps_previous)
+TEST(parser_date_option_invalid_sets_error)
 {
-    CHECK_EQ((Args{ "--date=a", "--date=zzz" }.parse().date_field), DateField::Accessed);
+    Args a{ "--date=a", "--date=zzz" };
+    auto c = a.parse();
+    CHECK(!a.error.empty());
+    CHECK(a.error.find("invalid --date value") != std::string::npos);
+    CHECK(a.error.find("zzz") != std::string::npos);
+    // Parsing stops at the error: later args are not processed
+    CHECK_EQ(c.date_field, DateField::Accessed);
+}
+
+TEST(parser_sort_option_invalid_sets_error)
+{
+    Args a{ "--sort=zzz", "--reverse" };
+    auto c = a.parse();
+    CHECK(!a.error.empty());
+    CHECK(a.error.find("invalid --sort value") != std::string::npos);
+    CHECK(a.error.find("zzz") != std::string::npos);
+    CHECK(!c.reverse_sort);
+}
+
+TEST(parser_valid_options_leave_error_empty)
+{
+    Args a{ "--sort=name", "--date=c", "/tmp" };
+    a.parse();
+    CHECK(a.error.empty());
 }
 
 TEST(parser_F_enables_full_paths)
