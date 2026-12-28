@@ -245,13 +245,4 @@ void FileScanner::sort_files(FileList& files, const Config& config) const
         std::ranges::reverse(files);
 }
 
-FileScanner::FileList FileScanner::filter_files(const FileList& files, const Config& config) const
-{
-    if (!config.show_directory_only)
-        return files;
-
-    return files | std::views::filter([](const FileAttributes& f) { return f.is_directory(); })
-           | std::ranges::to<FileList>();
-}
-
 } // namespace dir

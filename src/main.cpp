@@ -47,9 +47,6 @@ int main(int argc, char* argv[])
     for (const auto& [path, message] : scanner->errors())
         dir::OutputFormatter::print_error(path, message);
 
-    // Filter files based on config
-    files = scanner->filter_files(files, config);
-
     // Sort files
     scanner->sort_files(files, config);
 

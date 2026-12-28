@@ -295,47 +295,23 @@ TEST(scanner_directory_only_without_paths_in_root)
     CHECK_EQ(*files.at(0).dir, fs::path("/"));
 }
 
-TEST(scanner_filter_files_keeps_everything_by_default)
+// -d on a regular file lists the file itself, like ls -d
+TEST(scanner_directory_only_file_argument_is_listed)
 {
     test::TempDir dir;
-    populate(dir);
-
-    FileScanner scanner;
-    auto files = scanner.scan_directory(dir.path(), true);
-
-    Config c{};
-    auto filtered = scanner.filter_files(files, c);
-    CHECK_EQ(names(filtered), names(files));
-}
-
-// -d keeps only directories (including . and ..)
-TEST(scanner_filter_files_directory_only_drops_non_directories)
-{
-    test::TempDir dir;
-    populate(dir);
-
-    FileScanner scanner;
-    auto files = scanner.scan_directory(dir.path(), true);
+    dir.write("file.txt", "x");
 
     Config c{};
     c.show_directory_only = true;
-    auto filtered = scanner.filter_files(files, c);
+    c.paths = { (dir.path() / "file.txt").string() };
 
-    CHECK(!filtered.empty());
-    for (const auto& f : filtered)
-        CHECK(f.is_directory());
-    CHECK(find(filtered, "sub") != nullptr);
-    CHECK(find(filtered, "a.txt") == nullptr);
-    CHECK(find(filtered, "b.txt") == nullptr);
-    CHECK(find(filtered, ".hidden") == nullptr);
-}
-
-TEST(scanner_filter_files_empty_input)
-{
     FileScanner scanner;
-    Config c{};
-    c.show_directory_only = true;
-    CHECK(scanner.filter_files({}, c).empty());
+    auto files = scanner.scan_paths(c);
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.empty())
+        return;
+    CHECK_EQ(files.at(0).name, "file.txt");
+    CHECK(!files.at(0).is_directory());
 }
 
 TEST(scanner_missing_path_is_skipped)
