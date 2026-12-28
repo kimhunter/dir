@@ -43,6 +43,10 @@ int main(int argc, char* argv[])
     // Scan files
     auto files = scanner->scan_paths(config);
 
+    // Report per-path failures (missing, permission denied) like ls does
+    for (const auto& [path, message] : scanner->errors())
+        dir::OutputFormatter::print_error(path, message);
+
     // Filter files based on config
     files = scanner->filter_files(files, config);
 
@@ -60,5 +64,5 @@ int main(int argc, char* argv[])
         formatter->format(files, config);
     }
 
-    return 0;
+    return scanner->errors().empty() ? 0 : 1;
 }

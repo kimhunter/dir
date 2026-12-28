@@ -22,6 +22,21 @@ static const FileAttributes* find(const FileScanner::FileList& files, const std:
     return it == files.end() ? nullptr : &*it;
 }
 
+// Restores a directory's mode when it goes out of scope, even via exception,
+// so a 000-mode directory can't outlive the test (TempDir cleanup and the
+// next run would be stuck on it)
+struct ModeGuard
+{
+    fs::path path;
+    fs::perms saved;
+    explicit ModeGuard(fs::path p) : path(std::move(p)), saved(fs::status(path).permissions()) {}
+    ~ModeGuard()
+    {
+        std::error_code ec;
+        fs::permissions(path, saved, fs::perm_options::replace, ec);
+    }
+};
+
 // Fixture: a.txt (5 bytes), b.txt (10 bytes, 0755), .hidden, sub/
 static void populate(const test::TempDir& dir)
 {
@@ -332,6 +347,77 @@ TEST(scanner_missing_path_is_skipped)
 
     FileScanner scanner;
     CHECK(scanner.scan_paths(c).empty());
+}
+
+// A path behind a directory without search permission must not throw: the
+// no-error_code overloads of fs::is_directory/fs::exists throw on EACCES and
+// nothing catches them (the real binary aborts). The entry is skipped instead.
+TEST(scanner_scan_paths_inaccessible_path_does_not_throw)
+{
+    test::TempDir dir;
+    const auto locked = dir.mkdir("locked");
+    dir.write("locked/inside.txt", "x");
+
+    // Restore the original mode even if the body throws, so TempDir's
+    // remove_all (and the next run) is not stuck on a 000-mode directory
+    const ModeGuard guard{ locked };
+
+    fs::permissions(locked, fs::perms::none);
+
+    Config c{};
+    c.paths = { (locked / "inside.txt").string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c); // throws filesystem_error before the fix
+    CHECK(files.empty());
+}
+
+// scan_paths records a (path, message) pair for every command-line path it
+// could not stat: EACCES behind an unsearchable directory, ENOENT for a
+// missing one. main() prints them and exits nonzero.
+TEST(scanner_scan_paths_records_errors_for_unstattable_paths)
+{
+    test::TempDir dir;
+    const auto locked = dir.mkdir("locked");
+    dir.write("locked/inside.txt", "x");
+    const ModeGuard guard{ locked };
+    fs::permissions(locked, fs::perms::none);
+
+    Config c{};
+    c.paths = { (locked / "inside.txt").string(), (dir.path() / "nope").string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK(files.empty());
+
+    const auto& errors = scanner.errors();
+    CHECK_EQ(errors.size(), size_t{ 2 });
+    if (errors.size() != 2)
+        return;
+    CHECK_EQ(errors[0].first, (locked / "inside.txt").string());
+    CHECK_EQ(errors[0].second, std::string{ "Permission denied" });
+    CHECK_EQ(errors[1].first, (dir.path() / "nope").string());
+    CHECK_EQ(errors[1].second, std::string{ "No such file or directory" });
+}
+
+// A broken symlink named on the command line is shown as the link itself,
+// like ls does — not reported as missing, not skipped
+TEST(scanner_scan_paths_broken_symlink_is_listed_not_reported)
+{
+    test::TempDir dir;
+    std::filesystem::create_symlink("/nonexistent-target", dir.path() / "broken");
+
+    Config c{};
+    c.paths = { (dir.path() / "broken").string() };
+
+    FileScanner scanner;
+    auto files = scanner.scan_paths(c);
+    CHECK(scanner.errors().empty());
+    CHECK_EQ(files.size(), size_t{ 1 });
+    if (files.size() != 1)
+        return;
+    CHECK_EQ(files.at(0).name, "broken");
+    CHECK(files.at(0).is_symlink());
 }
 
 TEST(scanner_fills_all_timestamps)

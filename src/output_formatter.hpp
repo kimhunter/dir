@@ -56,7 +56,7 @@ class OutputFormatter
     void format(const std::vector<FileAttributes>& files, const Config& config);
     void print_file(const FileAttributes& file, const Config& config, const ColWidths& w);
     void print_directory(const std::string& dir_name, const Config& config);
-    void print_error(const std::string& path, const std::string& error);
+    static void print_error(const std::string& path, const std::string& error);
 
   private:
     static std::string build_name(const FileAttributes& file, const Config& config, bool with_link_target);

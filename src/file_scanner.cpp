@@ -175,21 +175,39 @@ FileScanner::FileList FileScanner::scan_directory(const fs::path& dir_path, bool
 FileScanner::FileList FileScanner::scan_paths(const Config& config)
 {
     FileList all_files;
+    errors_.clear();
 
     auto add_path = [&](const fs::path& path)
     {
+        // error_code overloads: a path we can't stat (e.g. behind a directory
+        // without search permission) is skipped instead of throwing
+        std::error_code ec;
         if (config.show_directory_only)
         {
             // Show the entry itself, never enumerate contents
             all_files.push_back(make_named_entry(path));
         }
-        else if (fs::is_directory(path))
+        else if (fs::is_directory(path, ec))
         {
             auto files = scan_directory(path, config.show_all, config.show_dot_entries);
             std::ranges::move(files, std::back_inserter(all_files));
         }
-        else if (fs::exists(path))
+        else if (ec)
         {
+            // stat (which follows symlinks) failed. Report it like ls does,
+            // unless the link itself can be lstat'd: a broken symlink is shown
+            // as the link. fs::exists can't discriminate: it clears ec for
+            // missing paths instead of setting ENOENT.
+            std::error_code ec2;
+            const auto link_status = fs::symlink_status(path, ec2);
+            if (ec2 || link_status.type() == fs::file_type::not_found)
+                errors_.emplace_back(path.string(), ec.message());
+            else
+                all_files.push_back(make_named_entry(path));
+        }
+        else
+        {
+            // stat succeeded but the entry is not a directory: a plain file
             all_files.push_back(make_named_entry(path));
         }
     };
