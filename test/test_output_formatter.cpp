@@ -105,10 +105,21 @@ TEST(formatter_directories_get_slash_suffix)
     CHECK(lines.at(1).find(" drw-r--r-- ") != std::string::npos);
 }
 
-TEST(formatter_no_group_shows_numeric_ids)
+TEST(formatter_no_group_hides_the_group_column)
 {
     Config c = plain_config();
     c.show_group = false;
+    auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
+
+    CHECK_EQ(lines.size(), size_t{ 2 });
+    // The group column is gone entirely; the owner is still shown by name
+    CHECK_EQ(lines.at(1), " 5 -rw-r--r-- 1 kim  10 B 2020-01-02 03:04:05 a");
+}
+
+TEST(formatter_numeric_ids_show_numbers)
+{
+    Config c = plain_config();
+    c.show_numeric_ids = true;
     auto lines = run_format({ make_file("a", 10, 5, 1, "kim", "staff") }, c);
 
     CHECK_EQ(lines.size(), size_t{ 2 });

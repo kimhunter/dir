@@ -125,7 +125,8 @@ struct Config
     bool show_all = true;                       // -a (default)
     bool show_dot_entries = true;               // false with -A: hidden files, but no . and ..
     bool show_classified = true;                // -G (default)
-    bool show_group = true;                     // -g (default)
+    bool show_group = true;                     // -g (default); --no-group hides the column
+    bool show_numeric_ids = false;              // -n: numeric owner/group instead of names
     bool show_human_readable = true;            // -h (default)
     bool show_inode = false;                    // -i (off by default)
     bool show_long_date = false;                // --long-date

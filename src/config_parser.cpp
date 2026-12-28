@@ -198,8 +198,8 @@ Config ConfigParser::parse(const std::vector<string_view>& args, std::string& er
                         config.show_total_size = true;
                         break;
                     case 'n':
-                        // Numeric owner/group IDs (handled by show_group=false)
-                        config.show_group = false;
+                        // Numeric owner/group IDs (the group column stays visible)
+                        config.show_numeric_ids = true;
                         break;
                     case 'S':
                         config.sort_order = Config::SortOrder::Size;

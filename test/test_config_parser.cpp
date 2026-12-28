@@ -20,6 +20,7 @@ TEST(parser_no_args_gives_defaults)
     CHECK(c.show_long_format);
     CHECK(c.show_all);
     CHECK(c.show_group);
+    CHECK(!c.show_numeric_ids);
     CHECK(c.use_colors);
     CHECK(!c.has_paths());
     CHECK_EQ(c.sort_order, Config::SortOrder::Name);
@@ -56,7 +57,12 @@ TEST(parser_combined_short_flags)
     CHECK(c.reverse_sort);
 }
 
-TEST(parser_numeric_flag_disables_group_names) { CHECK(!Args{ "-n" }.parse().show_group); }
+TEST(parser_numeric_flag_sets_numeric_ids)
+{
+    Config c = Args{ "-n" }.parse();
+    CHECK(c.show_numeric_ids);
+    CHECK(c.show_group); // the group column stays visible, just numeric
+}
 
 TEST(parser_collects_paths_in_order)
 {
@@ -173,13 +179,15 @@ TEST(parser_feature_flags)
     CHECK(Args{ "-G" }.parse().show_classified);
 }
 
-// -g undoes an earlier -n, and -h/-l/-s are accepted in any combination
+// -g and -n are independent: -g keeps the group column on, -n makes ids numeric
 TEST(parser_flags_apply_in_order)
 {
     Config g_after_n = Args{ "-n", "-g" }.parse();
     Config n_after_g = Args{ "-g", "-n" }.parse();
+    CHECK(g_after_n.show_numeric_ids);
     CHECK(g_after_n.show_group);
-    CHECK(!n_after_g.show_group);
+    CHECK(n_after_g.show_numeric_ids);
+    CHECK(n_after_g.show_group);
 
     Config c = Args{ "-lhgs" }.parse();
     CHECK(c.show_long_format);
@@ -199,6 +207,7 @@ TEST(parser_compatibility_flags_are_ignored)
         CHECK_EQ(c.show_all, defaults.show_all);
         CHECK_EQ(c.show_dot_entries, defaults.show_dot_entries);
         CHECK_EQ(c.show_group, defaults.show_group);
+        CHECK_EQ(c.show_numeric_ids, defaults.show_numeric_ids);
         CHECK_EQ(c.show_human_readable, defaults.show_human_readable);
         CHECK_EQ(c.show_directory_only, defaults.show_directory_only);
         CHECK_EQ(c.show_full_path, defaults.show_full_path);
