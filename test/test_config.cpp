@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include "test.hpp"
 #include <ctime>
+#include <sys/stat.h>
 
 using namespace dir;
 namespace fs = std::filesystem;
@@ -95,6 +96,32 @@ TEST(file_type_char_values)
     CHECK_EQ(detail::file_type_char(FileType::Regular), "-");
     CHECK_EQ(detail::file_type_char(FileType::Directory), "d");
     CHECK_EQ(detail::file_type_char(FileType::Unknown), "?");
+}
+
+TEST(file_type_from_mode_covers_every_type)
+{
+    CHECK_EQ(detail::file_type_from_mode(S_IFREG | 0644), fs::file_type::regular);
+    CHECK_EQ(detail::file_type_from_mode(S_IFDIR | 0755), fs::file_type::directory);
+    CHECK_EQ(detail::file_type_from_mode(S_IFLNK | 0777), fs::file_type::symlink);
+    CHECK_EQ(detail::file_type_from_mode(S_IFSOCK | 0644), fs::file_type::socket);
+    CHECK_EQ(detail::file_type_from_mode(S_IFIFO | 0644), fs::file_type::fifo);
+    CHECK_EQ(detail::file_type_from_mode(S_IFBLK | 0600), fs::file_type::block);
+    CHECK_EQ(detail::file_type_from_mode(S_IFCHR | 0600), fs::file_type::character);
+    CHECK_EQ(detail::file_type_from_mode(0), fs::file_type::none);
+}
+
+TEST(permissions_from_mode_maps_every_bit)
+{
+    // 0644: rw-r--r--
+    const auto rw_r_r = fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read | fs::perms::others_read;
+    CHECK_EQ(detail::permissions_from_mode(0644), rw_r_r);
+
+    // 0777 plus the special bits: every rwx bit and setuid/setgid/sticky on
+    const auto rwx_all = fs::perms::owner_all | fs::perms::group_all | fs::perms::others_all;
+    CHECK_EQ(detail::permissions_from_mode(0777 | S_ISUID | S_ISGID | S_ISVTX),
+             rwx_all | fs::perms::set_uid | fs::perms::set_gid | fs::perms::sticky_bit);
+
+    CHECK_EQ(detail::permissions_from_mode(0), fs::perms::none);
 }
 
 TEST(format_date_out_of_range_renders_question_marks)

@@ -2,6 +2,7 @@
 #include <ctime>
 #include <format>
 #include <sstream>
+#include <sys/stat.h>
 
 using namespace std;
 
@@ -126,6 +127,56 @@ PermissionFlags get_permissions(const filesystem::perms& p)
         .setgid = (p & perms::set_gid) != none,
         .sticky = (p & perms::sticky_bit) != none,
     };
+}
+
+filesystem::file_type file_type_from_mode(mode_t mode)
+{
+    if (S_ISREG(mode))
+        return filesystem::file_type::regular;
+    if (S_ISDIR(mode))
+        return filesystem::file_type::directory;
+    if (S_ISLNK(mode))
+        return filesystem::file_type::symlink;
+    if (S_ISSOCK(mode))
+        return filesystem::file_type::socket;
+    if (S_ISFIFO(mode))
+        return filesystem::file_type::fifo;
+    if (S_ISBLK(mode))
+        return filesystem::file_type::block;
+    if (S_ISCHR(mode))
+        return filesystem::file_type::character;
+    return filesystem::file_type::none;
+}
+
+filesystem::perms permissions_from_mode(mode_t mode)
+{
+    using p = filesystem::perms;
+    p out = p::none;
+    if ((mode & S_IRUSR) != 0)
+        out |= p::owner_read;
+    if ((mode & S_IWUSR) != 0)
+        out |= p::owner_write;
+    if ((mode & S_IXUSR) != 0)
+        out |= p::owner_exec;
+    if ((mode & S_IRGRP) != 0)
+        out |= p::group_read;
+    if ((mode & S_IWGRP) != 0)
+        out |= p::group_write;
+    if ((mode & S_IXGRP) != 0)
+        out |= p::group_exec;
+    if ((mode & S_IROTH) != 0)
+        out |= p::others_read;
+    if ((mode & S_IWOTH) != 0)
+        out |= p::others_write;
+    if ((mode & S_IXOTH) != 0)
+        out |= p::others_exec;
+    if ((mode & S_ISUID) != 0)
+        out |= p::set_uid;
+    if ((mode & S_ISGID) != 0)
+        out |= p::set_gid;
+    if ((mode & S_ISVTX) != 0)
+        out |= p::sticky_bit;
+    return out;
 }
 
 string permission_string(FileType type, const PermissionFlags& p)

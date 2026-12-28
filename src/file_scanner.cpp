@@ -60,22 +60,14 @@ void fill_from_stat(FileAttributes& attr, const fs::path& path)
     if (::lstat(path.c_str(), &st) != 0)
         return;
 
-    std::error_code ec;
-    const auto status = fs::symlink_status(path, ec); // do not follow symlinks
+    // One lstat covers everything: type/permissions come from st_mode (no
+    // symlink_status stat), and every type reports its own st_size — ls -l
+    // semantics, where fs::file_size would follow a symlink swapped in after
+    // the lstat
+    const fs::file_status status(detail::file_type_from_mode(st.st_mode), detail::permissions_from_mode(st.st_mode));
     attr.type = detail::classify_file(status);
     attr.permissions = detail::get_permissions(status.permissions());
-
-    if (attr.type == FileType::Regular)
-    {
-        const auto size = fs::file_size(path, ec);
-        attr.size = ec ? 0 : size;
-    }
-    else
-    {
-        // Directories and symlinks report their own st_size (ls -l semantics):
-        // fs::file_size would follow a symlink to its target's size
-        attr.size = static_cast<std::uintmax_t>(st.st_size);
-    }
+    attr.size = static_cast<std::uintmax_t>(st.st_size);
 
     attr.nlinks = st.st_nlink;
     attr.uid = static_cast<int>(st.st_uid);
