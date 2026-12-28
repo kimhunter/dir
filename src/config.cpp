@@ -41,7 +41,7 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     }
     else
     {
-        // Show integer: e.g., "180 KiB" (round up, always at least 1)
+        // Show integer: e.g., "180 KiB" (rounds to nearest)
         oss << static_cast<int>(size_d + 0.5f) << " " << units[unit_index];
     }
     return oss.str();
