@@ -48,7 +48,8 @@ TEST(human_readable_size_units)
 TEST(human_readable_size_float)
 {
     CHECK_EQ(detail::human_readable_size(1536, true), "1.5 KiB");
-    CHECK_EQ(detail::human_readable_size(100, true), "100 B");
+    CHECK_EQ(detail::human_readable_size(1024, true), "1.0 KiB"); // fixed precision: always one decimal
+    CHECK_EQ(detail::human_readable_size(100, true), "100.0 B");
 }
 
 TEST(permission_string_regular_file)

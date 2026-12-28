@@ -36,8 +36,8 @@ std::string human_readable_size(uintmax_t size, bool show_float)
     ostringstream oss;
     if (show_float)
     {
-        // Show floating point: e.g., "1.91797 KiB"
-        oss << size_d << " " << units[unit_index];
+        // Show floating point with fixed precision (one decimal): e.g., "1.5 KiB", "1.0 KiB"
+        oss << std::format("{:.1f}", size_d) << " " << units[unit_index];
     }
     else
     {
