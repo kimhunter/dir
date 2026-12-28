@@ -1,5 +1,6 @@
 #include "json_formatter.hpp"
 #include "test.hpp"
+#include <limits>
 
 using namespace dir;
 namespace fs = std::filesystem;
@@ -118,6 +119,17 @@ TEST(json_unix_ms_handles_pre_epoch)
     f.modify_time = std::time_t{ -86400 };
     auto doc = JsonFormatter::to_json({ f });
     CHECK(doc.find("\"modified_unix_ms\": -86400000") != std::string::npos);
+}
+
+// Timestamps gmtime_r cannot convert print as null, not a bogus epoch string
+// paired with an overflowing ms value
+TEST(json_unrepresentable_timestamp_is_null)
+{
+    auto f = entry("a");
+    f.modify_time = std::numeric_limits<std::time_t>::max();
+    auto doc = JsonFormatter::to_json({ f });
+    CHECK(doc.find("\"modified\": null") != std::string::npos);
+    CHECK(doc.find("\"modified_unix_ms\": null") != std::string::npos);
 }
 
 static bool has_name(const std::string& doc, const std::string& escaped)
